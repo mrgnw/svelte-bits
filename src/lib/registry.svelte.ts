@@ -1,4 +1,4 @@
-import { createContext, type Snippet } from 'svelte';
+import { getContext, hasContext, setContext, type Snippet } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { DynamicFloe } from './types.js';
 
@@ -25,22 +25,21 @@ export class FloesRegistry {
 	}
 }
 
-const [getFloes, setFloes] = createContext<FloesRegistry>();
+const FLOES_KEY = Symbol('floes');
 
 export function createFloes(): FloesRegistry {
 	const registry = new FloesRegistry();
-	setFloes(registry);
+	setContext(FLOES_KEY, registry);
 	return registry;
 }
 
 export function useFloes(): FloesRegistry {
-	const registry = getFloes();
-	if (!registry) {
+	if (!hasContext(FLOES_KEY)) {
 		throw new Error('useFloes() called without a parent createFloes() — call createFloes() in your root layout.');
 	}
-	return registry;
+	return getContext<FloesRegistry>(FLOES_KEY);
 }
 
 export function getFloesOptional(): FloesRegistry | undefined {
-	return getFloes();
+	return hasContext(FLOES_KEY) ? getContext<FloesRegistry>(FLOES_KEY) : undefined;
 }
