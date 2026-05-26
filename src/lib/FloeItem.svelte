@@ -29,6 +29,7 @@
 	}: Props = $props();
 
 	const controller = getFloeController();
+	const panelId = $derived(`floe-${id}-panel`);
 	const isSplit = $derived(!!href && expandable);
 	const open = $derived(controller?.isOpen(id) ?? false);
 
@@ -49,13 +50,22 @@
 				{disabled}
 				{badge}
 				aria-expanded={open}
+				aria-controls={panelId}
 				onclick={toggle}
 			>
 				{#snippet children()}{label}{/snippet}
 			</FloePill>
 		</span>
 	{:else if expandable}
-		<FloePill active={open} {loading} {disabled} {badge} aria-expanded={open} onclick={toggle}>
+		<FloePill
+			active={open}
+			{loading}
+			{disabled}
+			{badge}
+			aria-expanded={open}
+			aria-controls={panelId}
+			onclick={toggle}
+		>
 			{#snippet children()}
 				{#if icon}{@render icon()}{/if}{label}
 			{/snippet}
@@ -69,7 +79,7 @@
 	{/if}
 
 	{#if expandable && open && subsection}
-		<FloeSubsection>
+		<FloeSubsection id={panelId}>
 			{@render subsection()}
 		</FloeSubsection>
 	{/if}

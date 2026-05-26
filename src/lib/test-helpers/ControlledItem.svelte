@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { setFloeController, FloeController } from '../controller.svelte.js';
 	import FloeItem from '../FloeItem.svelte';
-	import { createRawSnippet, type Snippet } from 'svelte';
+	import { createRawSnippet, type ComponentProps, type Snippet } from 'svelte';
 
-	let { expand = 'single', ...itemProps }: Record<string, unknown> = $props();
-	setFloeController(new FloeController(expand as 'single' | 'multi'));
+	let {
+		expand = 'single',
+		...itemProps
+	}: { expand?: 'single' | 'multi' } & ComponentProps<typeof FloeItem> = $props();
+	setFloeController(new FloeController(expand));
 
 	const body = createRawSnippet(() => ({ render: () => `<p>sub</p>` }));
 </script>

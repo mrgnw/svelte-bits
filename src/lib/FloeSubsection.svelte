@@ -3,10 +3,10 @@
 	import { slide } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 
-	let { children }: { children: Snippet } = $props();
+	let { children, id }: { children: Snippet; id?: string } = $props();
 </script>
 
-<div class="floe-subsection" transition:slide={{ duration: 200, easing: cubicOut }}>
+<div class="floe-subsection" {id} transition:slide={{ duration: 200, easing: cubicOut }}>
 	{@render children()}
 </div>
 
