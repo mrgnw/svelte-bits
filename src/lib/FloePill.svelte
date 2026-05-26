@@ -33,7 +33,11 @@
 		class:active
 		class:compact
 		aria-disabled={disabled || loading || undefined}
+		tabindex={disabled || loading ? -1 : undefined}
 		{...rest}
+		onclick={(e) => {
+			if (disabled || loading) e.preventDefault();
+		}}
 	>
 		{@render children()}
 		{#if badge !== undefined}<span class="floe-pill__badge">{badge}</span>{/if}
@@ -108,6 +112,10 @@
 		border-radius: 9999px;
 		background: var(--floe-primary);
 		color: var(--floe-primary-fg);
+	}
+	.floe-pill.active .floe-pill__badge {
+		background: var(--floe-bg);
+		color: var(--floe-fg);
 	}
 	.floe-pill__spinner {
 		width: 0.8rem;
