@@ -35,3 +35,12 @@ test('outside pointerdown dismisses open subsections', async () => {
 	await user.click(document.body);
 	expect(screen.queryByText('panel-a')).toBeNull();
 });
+
+test('Escape key dismisses open subsections', async () => {
+	const user = userEvent.setup();
+	render(FloeWithItems, { props: { expand: 'single' } });
+	await user.click(screen.getByRole('button', { name: /Alpha/ }));
+	expect(screen.getByText('panel-a')).toBeInTheDocument();
+	await user.keyboard('{Escape}');
+	expect(screen.queryByText('panel-a')).toBeNull();
+});

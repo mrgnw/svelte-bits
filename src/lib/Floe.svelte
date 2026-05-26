@@ -23,9 +23,13 @@
 			controller.closeAll();
 		}
 	}
+
+	function onWindowKeyDown(event: KeyboardEvent) {
+		if (dismissable && event.key === 'Escape') controller.closeAll();
+	}
 </script>
 
-<svelte:window onpointerdown={onWindowPointerDown} />
+<svelte:window onpointerdown={onWindowPointerDown} onkeydown={onWindowKeyDown} />
 
 <div class="floe" bind:this={el}>
 	{@render children()}
