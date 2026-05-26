@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/svelte';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import FloeWithItems from './test-helpers/FloeWithItems.svelte';
 
