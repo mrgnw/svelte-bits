@@ -9,6 +9,14 @@ test('applies the position class', () => {
 	expect(container.querySelector('.floe-pack')).toHaveClass('floe-pack--bottom-center');
 });
 
+test.each(['top-right', 'bottom-right', 'bottom-center', 'top-left', 'bottom-left'] as const)(
+	'applies the %s position class',
+	(position) => {
+		const { container } = render(Pack, { props: { position } });
+		expect(container.querySelector('.floe-pack')).toHaveClass(`floe-pack--${position}`);
+	}
+);
+
 test('sets the mobile reposition hook when mobilePosition is given', () => {
 	const { container } = render(Pack, { props: { position: 'top-right', mobilePosition: 'bottom-center' } });
 	const el = container.querySelector('.floe-pack');
