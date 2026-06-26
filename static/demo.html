@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>floes · interactive demo</title>
+		<style>
+			/* ---------------------------------------------------------------
+			   Tokens + component styles mirrored inline from src/lib/tokens.css,
+			   FloePill.svelte and FloeSubsection.svelte so this file opens cold
+			   (file://) with zero build. Behaviour matches the real components.
+			--------------------------------------------------------------- */
+			:root {
+				--floe-bg: rgba(255, 255, 255, 0.92);
+				--floe-border: rgba(0, 0, 0, 0.08);
+				--floe-fg: #1f2430;
+				--floe-muted: #6b7280;
+				--floe-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+				--floe-shadow-elevated: 0 4px 24px rgba(0, 0, 0, 0.1);
+				--floe-primary: #3730a3;
+				--floe-primary-fg: #ffffff;
+				--floe-radius-pill: 9999px;
+				--floe-radius-panel: 1rem;
+				--floe-gap: 0.5rem;
+				--page-bg: #eef0f4;
+				--page-fg: #1f2430;
+				--panel-bg: #f8f9fb;
+			}
+			.dark {
+				--floe-bg: rgba(20, 20, 20, 0.9);
+				--floe-border: #2e2e2e;
+				--floe-fg: #e5e5e5;
+				--floe-muted: #9ca3af;
+				--floe-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+				--floe-shadow-elevated: 0 6px 24px rgba(0, 0, 0, 0.55);
+				--floe-primary: #a5b4fc;
+				--floe-primary-fg: #0a0a0a;
+				--page-bg: #0b0c0f;
+				--page-fg: #e5e5e5;
+				--panel-bg: #131418;
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				font-family: system-ui, -apple-system, sans-serif;
+				background: var(--page-bg);
+				color: var(--page-fg);
+				transition: background 0.2s, color 0.2s;
+			}
+			.wrap {
+				max-width: 60rem;
+				margin: 0 auto;
+				padding: 2.5rem 1.5rem 5rem;
+			}
+			header h1 {
+				font-size: 1.6rem;
+				letter-spacing: -0.02em;
+				margin: 0 0 0.3rem;
+			}
+			header p {
+				margin: 0 0 1.5rem;
+				color: var(--floe-muted);
+				max-width: 42rem;
+				line-height: 1.5;
+			}
+
+			/* control bar */
+			.controls {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+				margin-bottom: 2.5rem;
+			}
+			.controls button {
+				font: inherit;
+				font-size: 0.85rem;
+				padding: 0.4rem 0.85rem;
+				border-radius: 9999px;
+				border: 1px solid var(--floe-border);
+				background: var(--panel-bg);
+				color: inherit;
+				cursor: pointer;
+			}
+			.controls button[aria-pressed='true'] {
+				background: var(--floe-primary);
+				color: var(--floe-primary-fg);
+				border-color: var(--floe-primary);
+			}
+
+			.panels {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 1.5rem;
+			}
+			@media (max-width: 720px) {
+				.panels {
+					grid-template-columns: 1fr;
+				}
+			}
+			.panel {
+				background: var(--panel-bg);
+				border-radius: 1.25rem;
+				padding: 1.5rem;
+				min-height: 13rem;
+			}
+			.panel h2 {
+				font-size: 0.78rem;
+				text-transform: uppercase;
+				letter-spacing: 0.08em;
+				margin: 0 0 0.35rem;
+				opacity: 0.6;
+			}
+			.panel .hint {
+				font-size: 0.8rem;
+				color: var(--floe-muted);
+				margin: 0 0 1.25rem;
+			}
+
+			/* a Floe: column that reflows; expanding an item pushes its siblings */
+			.floe {
+				display: flex;
+				flex-direction: column;
+				align-items: stretch;
+				gap: 0.25rem;
+			}
+			.floe-item {
+				display: flex;
+				flex-direction: column;
+				gap: 0.25rem;
+			}
+			.split {
+				display: inline-flex;
+				gap: 0.25rem;
+				align-self: flex-start;
+			}
+
+			/* ---- FloePill ---- */
+			.floe-pill {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 0.4rem;
+				height: 2.25rem;
+				min-width: 2.25rem;
+				padding-inline: 0.75rem;
+				font-size: 0.875rem;
+				font-family: inherit;
+				color: var(--floe-fg);
+				background: var(--floe-bg);
+				border: 1px solid var(--floe-border);
+				border-radius: var(--floe-radius-pill);
+				box-shadow: var(--floe-shadow);
+				backdrop-filter: blur(8px);
+				white-space: nowrap;
+				cursor: pointer;
+				text-decoration: none;
+				transition: color 0.15s, background 0.15s, border-color 0.15s, scale 0.1s;
+				-webkit-tap-highlight-color: transparent;
+			}
+			.floe-pill:hover {
+				color: var(--floe-primary);
+				border-color: var(--floe-primary);
+			}
+			.floe-pill.active {
+				color: var(--floe-primary-fg);
+				background: var(--floe-primary);
+				border-color: var(--floe-primary);
+			}
+			.floe-pill:active {
+				scale: 0.97;
+			}
+			.floe-pill[disabled],
+			.floe-pill[aria-disabled='true'] {
+				opacity: 0.55;
+				cursor: default;
+			}
+			.floe-pill.compact {
+				padding-inline: 0.5rem;
+				aspect-ratio: 1;
+			}
+			.floe-pill__badge {
+				font-size: 0.7rem;
+				line-height: 1;
+				padding: 0.1rem 0.35rem;
+				border-radius: 9999px;
+				background: var(--floe-primary);
+				color: var(--floe-primary-fg);
+			}
+			.floe-pill.active .floe-pill__badge {
+				background: var(--floe-bg);
+				color: var(--floe-fg);
+			}
+			.floe-pill__spinner {
+				width: 0.8rem;
+				height: 0.8rem;
+				border: 2px solid currentColor;
+				border-top-color: transparent;
+				border-radius: 9999px;
+				animation: floe-spin 0.7s linear infinite;
+			}
+			@keyframes floe-spin {
+				to {
+					transform: rotate(360deg);
+				}
+			}
+
+			/* ---- FloeSubsection: CSS grid-rows slide (0fr -> 1fr) ---- */
+			.floe-sub {
+				display: grid;
+				grid-template-rows: 0fr;
+				transition: grid-template-rows 0.2s cubic-bezier(0.33, 1, 0.68, 1);
+			}
+			.floe-item.open .floe-sub {
+				grid-template-rows: 1fr;
+			}
+			.floe-sub__inner {
+				overflow: hidden;
+			}
+			.floe-sub__body {
+				width: 100%;
+				background: var(--floe-bg);
+				backdrop-filter: blur(12px);
+				border: 1px solid var(--floe-border);
+				border-radius: var(--floe-radius-panel);
+				box-shadow: var(--floe-shadow-elevated);
+				padding: 0.75rem;
+				margin-top: 0.25rem;
+				font-size: 0.85rem;
+			}
+			.floe-sub__body a {
+				display: block;
+				color: inherit;
+				text-decoration: none;
+				padding: 0.2rem 0;
+			}
+			.floe-sub__body a:hover {
+				color: var(--floe-primary);
+			}
+
+			/* state gallery rows */
+			.states {
+				display: flex;
+				flex-direction: column;
+				gap: 0.85rem;
+			}
+			.state-row {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1rem;
+			}
+			.state-row .cap {
+				font-size: 0.78rem;
+				color: var(--floe-muted);
+			}
+
+			/* ----------------------------------------------------------------
+			   Accessibility behaviours under review in this PR.
+			---------------------------------------------------------------- */
+
+			/* prefers-reduced-motion (real OS setting) OR the manual toggle:
+			   collapse the slide + spin, drop the press-scale. */
+			:root.reduce .floe-sub,
+			:root.reduce .floe-pill {
+				transition: none;
+			}
+			:root.reduce .floe-pill:active {
+				scale: 1;
+			}
+			:root.reduce .floe-pill__spinner {
+				animation-duration: 1.5s;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.floe-sub,
+				.floe-pill {
+					transition: none;
+				}
+				.floe-pill:active {
+					scale: 1;
+				}
+				.floe-pill__spinner {
+					animation-duration: 1.5s;
+				}
+			}
+
+			/* forced-colors guard (simulated). Real Windows high-contrast strips the
+			   glass bg + colour; the active pill would then be indistinguishable from
+			   idle. The outline keeps it readable. Toggle strips backgrounds to mimic. */
+			:root.fc .floe-pill,
+			:root.fc .floe-sub__body {
+				background: transparent !important;
+				backdrop-filter: none !important;
+				box-shadow: none !important;
+				border-color: currentColor !important;
+			}
+			:root.fc .floe-pill.active {
+				color: var(--floe-fg) !important;
+				outline: 2px solid #2563eb;
+				outline-offset: -2px;
+			}
+			:root.fc .floe-pill.active .floe-pill__badge {
+				background: transparent !important;
+				color: inherit !important;
+				border: 1px solid currentColor;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<header>
+				<h1>floes — interactive demo</h1>
+				<p>
+					Click the pills: expanding one <strong>pushes its siblings</strong> — pure flexbox
+					reflow, nothing overlaps. The toggles below exercise the accessibility behaviours
+					added in this PR. Open this file directly; no build or server needed.
+				</p>
+				<div class="controls" id="controls">
+					<button data-toggle="dark" aria-pressed="false">Dark</button>
+					<button data-toggle="reduce" aria-pressed="false">Reduce motion</button>
+					<button data-toggle="fc" aria-pressed="false">Forced-colors (simulated)</button>
+					<button id="reset" type="button">Reset open state</button>
+				</div>
+			</header>
+
+			<div class="panels">
+				<section class="panel">
+					<h2>Single (accordion)</h2>
+					<p class="hint">Opening one item closes the others.</p>
+					<div class="floe" data-expand="single" id="floe-single"></div>
+				</section>
+
+				<section class="panel">
+					<h2>Multi</h2>
+					<p class="hint">Items expand independently and stack.</p>
+					<div class="floe" data-expand="multi" id="floe-multi"></div>
+				</section>
+
+				<section class="panel" style="grid-column: 1 / -1">
+					<h2>Pill states</h2>
+					<p class="hint">
+						Every affordance. Try each toggle above — note how the active pills keep an
+						outline under “Forced-colors”, where the glass background is stripped.
+					</p>
+					<div class="states" id="states"></div>
+				</section>
+			</div>
+		</div>
+
+		<script>
+			// --- data -------------------------------------------------------
+			const ITEMS = [
+				{ id: 'dash', label: 'Dashboards', body: ['Sales', 'Ops', 'Finance'] },
+				{ id: 'db', label: 'Databases', body: ['Primary', 'Replica'] },
+				{ id: 'settings', label: 'Settings', body: ['Profile', 'Billing', 'Team'] }
+			];
+
+			function pill(label, { active, badge, compact, loading, disabled, href } = {}) {
+				const tag = href ? 'a' : 'button';
+				const attrs = [
+					`class="floe-pill${active ? ' active' : ''}${compact ? ' compact' : ''}"`,
+					href ? `href="${href}"` : 'type="button"',
+					disabled ? (href ? 'aria-disabled="true"' : 'disabled') : '',
+					loading ? 'aria-busy="true"' : ''
+				]
+					.filter(Boolean)
+					.join(' ');
+				const spin = loading ? '<span class="floe-pill__spinner" aria-hidden="true"></span>' : '';
+				const badgeEl =
+					badge !== undefined ? `<span class="floe-pill__badge">${badge}</span>` : '';
+				return `<${tag} ${attrs}>${spin}${label ?? ''}${badgeEl}</${tag}>`;
+			}
+
+			// --- live floes -------------------------------------------------
+			const open = { single: new Set(), multi: new Set() };
+
+			function renderFloe(mode) {
+				const root = document.getElementById('floe-' + mode);
+				root.innerHTML = ITEMS.map((it) => {
+					const isOpen = open[mode].has(it.id);
+					const links = it.body.map((b) => `<a href="#${it.id}-${b}">${b}</a>`).join('');
+					return `
+						<div class="floe-item${isOpen ? ' open' : ''}" data-id="${it.id}">
+							${pill(it.label, { active: isOpen })}
+							<div class="floe-sub"><div class="floe-sub__inner">
+								<div class="floe-sub__body">${links}</div>
+							</div></div>
+						</div>`;
+				}).join('');
+				root.querySelectorAll('.floe-pill').forEach((btn) => {
+					btn.addEventListener('click', () => {
+						const id = btn.closest('.floe-item').dataset.id;
+						const set = open[mode];
+						if (set.has(id)) set.delete(id);
+						else {
+							if (mode === 'single') set.clear();
+							set.add(id);
+						}
+						renderFloe(mode);
+					});
+				});
+			}
+			renderFloe('single');
+			renderFloe('multi');
+
+			// --- state gallery ----------------------------------------------
+			const STATES = [
+				['Navigate', pill('Dashboards', { href: '#' })],
+				['Toggle · idle', pill('Options')],
+				['Toggle · active', pill('Options', { active: true })],
+				['Badge', pill('Dashboards', { badge: 5 })],
+				['Badge · active', pill('Dashboards', { active: true, badge: 5 })],
+				['Loading (aria-busy)', pill('Options', { loading: true })],
+				['Disabled', pill('Options', { disabled: true })],
+				[
+					'Split',
+					'<span class="split">' +
+						pill('↗', { href: '#', compact: true }) +
+						pill('Dashboards', { active: true }) +
+						'</span>'
+				]
+			];
+			document.getElementById('states').innerHTML = STATES.map(
+				([cap, html]) => `<div class="state-row"><span class="cap">${cap}</span>${html}</div>`
+			).join('');
+
+			// --- toggles ----------------------------------------------------
+			document.getElementById('controls').addEventListener('click', (e) => {
+				const btn = e.target.closest('button[data-toggle]');
+				if (!btn) return;
+				const cls = btn.dataset.toggle;
+				const on = document.documentElement.classList.toggle(cls);
+				btn.setAttribute('aria-pressed', String(on));
+			});
+			document.getElementById('reset').addEventListener('click', () => {
+				open.single.clear();
+				open.multi.clear();
+				renderFloe('single');
+				renderFloe('multi');
+			});
+		</script>
+	</body>
+</html>

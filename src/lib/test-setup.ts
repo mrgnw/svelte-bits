@@ -32,4 +32,20 @@ if (!Element.prototype.animate) {
 	};
 }
 
+// jsdom has no matchMedia; Svelte's MediaQuery (used for prefers-reduced-motion)
+// needs it. Default everything to "not matching" so tests see full-motion behavior.
+if (!window.matchMedia) {
+	window.matchMedia = (query: string) =>
+		({
+			matches: false,
+			media: query,
+			onchange: null,
+			addEventListener() {},
+			removeEventListener() {},
+			addListener() {},
+			removeListener() {},
+			dispatchEvent: () => false
+		}) as unknown as MediaQueryList;
+}
+
 afterEach(() => cleanup());

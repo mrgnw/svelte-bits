@@ -2,11 +2,15 @@
 	import type { Snippet } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
+	import { MediaQuery } from 'svelte/reactivity';
 
 	let { children, id }: { children: Snippet; id?: string } = $props();
+
+	const reduceMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
+	const duration = $derived(reduceMotion.current ? 0 : 200);
 </script>
 
-<div class="floe-subsection" {id} transition:slide={{ duration: 200, easing: cubicOut }}>
+<div class="floe-subsection" {id} transition:slide={{ duration, easing: cubicOut }}>
 	{@render children()}
 </div>
 
