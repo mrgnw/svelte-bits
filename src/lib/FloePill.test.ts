@@ -26,6 +26,21 @@ test('disabled or loading sets the disabled attribute on a button', () => {
 	expect(screen.getByRole('button')).toBeDisabled();
 });
 
+test('loading sets aria-busy on a button', () => {
+	render(FloePill, { props: { loading: true, children: label } });
+	expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true');
+});
+
+test('loading sets aria-busy on a link', () => {
+	render(FloePill, { props: { href: '/x', loading: true, children: label } });
+	expect(screen.getByRole('link')).toHaveAttribute('aria-busy', 'true');
+});
+
+test('a non-loading pill has no aria-busy', () => {
+	render(FloePill, { props: { children: label } });
+	expect(screen.getByRole('button')).not.toHaveAttribute('aria-busy');
+});
+
 test('a disabled link has aria-disabled and tabindex -1', () => {
 	render(FloePill, { props: { href: '/x', disabled: true, children: label } });
 	const link = screen.getByRole('link');

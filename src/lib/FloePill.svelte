@@ -33,6 +33,7 @@
 		class:active
 		class:compact
 		aria-disabled={disabled || loading || undefined}
+		aria-busy={loading || undefined}
 		tabindex={disabled || loading ? -1 : undefined}
 		{...rest}
 		onclick={(e) => {
@@ -49,6 +50,7 @@
 		class:active
 		class:compact
 		disabled={disabled || loading}
+		aria-busy={loading || undefined}
 		{...rest}
 	>
 		{#if loading}<span class="floe-pill__spinner" aria-hidden="true"></span>{/if}
@@ -128,6 +130,25 @@
 	@keyframes floe-spin {
 		to {
 			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.floe-pill {
+			transition: none;
+		}
+		.floe-pill:active {
+			scale: 1;
+		}
+		.floe-pill__spinner {
+			animation-duration: 1.5s;
+		}
+	}
+	/* Glass relies on translucency + color, both dropped in forced-colors mode.
+	   Keep the active pill distinguishable with a system-honored outline. */
+	@media (forced-colors: active) {
+		.floe-pill.active {
+			outline: 2px solid SelectedItem;
+			outline-offset: -2px;
 		}
 	}
 </style>
