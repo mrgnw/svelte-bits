@@ -22,7 +22,10 @@
 <main>
 	<header>
 		<h1>floes — component states</h1>
-		<p>The pill primitive across every affordance and state, in both themes.</p>
+		<p>
+			The pill primitive across every affordance and state, in both themes.
+			For a live, clickable version see <a href="/demo.html">/demo.html</a>.
+		</p>
 	</header>
 
 	<div class="grid">
