@@ -24,8 +24,8 @@ afterAll(async () => {
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-async function open(props: Record<string, unknown>, delays: Record<string, number>) {
-	const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+async function open(props: Record<string, unknown>, delays: Record<string, number>, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
+	const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, reducedMotion });
 	const page = await context.newPage();
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
@@ -101,4 +101,30 @@ describe('delayed images and design chunks', () => {
 		expect(errors).toEqual([]);
 		await close();
 	}, 30_000);
+});
+
+describe('reduced motion, in its own browser context', () => {
+	for (const reduce of [true, false]) {
+		it(reduce ? 'steps without a view transition and drops the overlay slide' : 'uses one view transition for the same step with full motion', async () => {
+			const { page, errors, close } = await open({ view: 'container', items, design: 'grid' }, {}, reduce ? 'reduce' : 'no-preference');
+			await page.evaluate(() => {
+				const start = Document.prototype.startViewTransition;
+				const calls = { count: 0 };
+				Document.prototype.startViewTransition = function (this: Document, ...args: Parameters<Document['startViewTransition']>) {
+					calls.count++;
+					return start.apply(this, args);
+				} as Document['startViewTransition'];
+				Object.assign(window, { calls });
+			});
+			await page.locator('[data-design-layer="grid"] [data-main]').waitFor();
+			const translate = await page.locator('[data-slideshow-controls]').evaluate((pill) => getComputedStyle(pill).translate);
+			expect(translate.includes('8px')).toBe(!reduce);
+			await page.locator('.slideshow').focus();
+			await page.keyboard.press('ArrowRight');
+			await expect.poll(() => live(page), { timeout: 5000 }).toBe('Photo 2 of 16');
+			expect(await page.evaluate(() => (window as unknown as { calls: { count: number } }).calls.count)).toBe(reduce ? 0 : 1);
+			expect(errors).toEqual([]);
+			await close();
+		}, 30_000);
+	}
 });
