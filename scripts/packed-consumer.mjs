@@ -50,6 +50,13 @@ const appFor = (component) => `<script lang="ts">
 </div>
 `;
 
+const DESIGN_FILES = ['Deck', 'Voronoi', 'Motion', 'Grid', 'Coverflow', 'Slivers', 'Gallery'].map((name) => `slideshow/designs/${name}Slideshow.svelte`);
+
+const ITEMS = `const items: readonly SlideshowItem[] = [
+		{ id: 'a', src: '/a.jpg', width: 300, height: 200, alt: 'A' },
+		{ id: 'b', src: '/b.jpg', width: 200, height: 300 }
+	];`;
+
 const scenarios = [
 	{
 		name: 'grid',
@@ -160,8 +167,88 @@ ${STAGE}
 `,
 		allowed: designModules(['GallerySlideshow\\.svelte', 'gallery-layout\\.js', 'gallery-motion\\.js'], ['fade', 'swipe']),
 		required: ['slideshow/designs/GallerySlideshow.svelte', 'slideshow/designs/gallery-layout.js', 'slideshow/designs/gallery-motion.js']
+	},
+	{
+		name: 'designs',
+		app: `<script lang="ts">
+	import * as designs from '@mrgnw/svelte-bits/slideshow/designs';
+	import type { SlideshowItem } from '@mrgnw/svelte-bits/slideshow';
+
+	${ITEMS}
+	let index = $state(0);
+	const all = [designs.DeckSlideshow, designs.VoronoiSlideshow, designs.MotionSlideshow, designs.GridSlideshow, designs.CoverflowSlideshow, designs.SliversSlideshow, designs.GallerySlideshow];
+</script>
+
+{#each all as Design, n (n)}
+	${STAGE}
+		<Design {items} {index} onselect={(i: number) => (index = i)} />
+	</div>
+{/each}
+`,
+		allowed: /^slideshow\/(types\.js|designs\/.*|internal\/(SlideshowImage\.svelte|(geometry|image|items|layout|photo|ring|fade|swipe)\.js))$/,
+		required: DESIGN_FILES
+	},
+	{
+		name: 'container',
+		app: `<script lang="ts">
+	import { Slideshow, type SlideshowItem } from '@mrgnw/svelte-bits/slideshow';
+
+	${ITEMS}
+</script>
+
+${STAGE}
+	<Slideshow {items} keys="stage" />
+</div>
+`,
+		allowed: /^slideshow\//,
+		required: ['slideshow/Slideshow.svelte', 'slideshow/internal/load-design.js', 'slideshow/GalleryControls.svelte', ...DESIGN_FILES],
+		lazy: DESIGN_FILES
+	},
+	{
+		name: 'controls',
+		app: `<script lang="ts">
+	import {
+		DesignControls,
+		GalleryControls,
+		Slideshow,
+		createDesignController,
+		createGalleryController,
+		galleryKeys,
+		galleryPlayback,
+		GALLERY_CONTROL_LABELS,
+		type DesignSelection,
+		type SlideshowDesign,
+		type SlideshowItem,
+		type SlideshowLabels
+	} from '@mrgnw/svelte-bits/slideshow';
+
+	${ITEMS}
+	let last: DesignSelection | undefined = $state();
+	const gallery = createGalleryController({ items, interval: 5000, onchange: (index: number) => console.log(index) });
+	const design = createDesignController({ design: 'grid', weights: { grid: 2, deck: 1 }, onchange: (selection) => (last = selection) });
+	const labels: SlideshowLabels = { region: 'Holiday', controls: { next: GALLERY_CONTROL_LABELS.next } };
+	const picked: SlideshowDesign = 'deck';
+	// @ts-expect-error filmstrip is not a public design
+	const lab: SlideshowDesign = 'filmstrip';
+	void lab;
+	void galleryKeys;
+	void galleryPlayback;
+</script>
+
+${STAGE}
+	<Slideshow controller={gallery} designs={design} {labels} keys="stage" />
+</div>
+<GalleryControls controller={gallery} />
+<DesignControls controller={design} />
+<button onclick={() => design.pick(picked)}>{last?.design}</button>
+`,
+		allowed: /^slideshow\//,
+		required: ['slideshow/Slideshow.svelte', 'slideshow/DesignControls.svelte', 'slideshow/gallery-controller.svelte.js', 'slideshow/design-controller.svelte.js'],
+		lazy: DESIGN_FILES
 	}
 ];
+
+const LAB_ONLY = /Filmstrip|Shards|(^|\/)(lab|experiments)\//;
 
 function run(cmd, args, cwd) {
 	execFileSync(cmd, args, { cwd, stdio: 'inherit' });
@@ -178,6 +265,7 @@ function inspectTarball(tarball) {
 	const files = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).trim().split('\n');
 	const leaked = files.filter((file) => /\.(spec|test|check)\.|\/(tests|fixtures|captures|routes)\/|__snapshots__/.test(file));
 	assert.deepEqual(leaked, [], 'tarball contains test, fixture or app files');
+	assert.deepEqual(files.filter((file) => LAB_ONLY.test(file.replace(/^package\//, ''))), [], 'tarball contains Filmstrip, Shards or lab-only files');
 	for (const entry of ['slideshow/index.js', 'slideshow/index.d.ts', 'slideshow/designs/index.js', 'slideshow/designs/index.d.ts']) {
 		assert.ok(files.includes(`package/dist/${entry}`), `tarball lacks dist/${entry}`);
 	}
@@ -223,17 +311,21 @@ function writeConsumer(dir, tarball, toolchain, scenario) {
 	writeFileSync(join(dir, 'src', 'App.svelte'), scenario.app);
 }
 
-function bundledPackageModules(dir) {
+function bundledChunks(dir) {
 	const assets = join(dir, 'dist', 'assets');
 	const marker = '@mrgnw/svelte-bits/dist/';
-	const modules = new Set();
-	for (const file of readdirSync(assets).filter((name) => name.endsWith('.js.map'))) {
-		for (const source of JSON.parse(readFileSync(join(assets, file), 'utf8')).sources) {
-			const at = source.lastIndexOf(marker);
-			if (at >= 0) modules.add(source.slice(at + marker.length));
-		}
-	}
-	return [...modules].sort();
+	const entry = readFileSync(join(dir, 'dist', 'index.html'), 'utf8').match(/assets\/([^"]+\.js)/)?.[1];
+	assert.ok(entry, 'no entry chunk in index.html');
+	return readdirSync(assets)
+		.filter((name) => name.endsWith('.js.map'))
+		.map((file) => {
+			const modules = [];
+			for (const source of JSON.parse(readFileSync(join(assets, file), 'utf8')).sources) {
+				const at = source.lastIndexOf(marker);
+				if (at >= 0) modules.push(source.slice(at + marker.length));
+			}
+			return { entry: file === `${entry}.map`, modules };
+		});
 }
 
 function checkScenario(name, tarball, toolchain, scenario) {
@@ -243,12 +335,18 @@ function checkScenario(name, tarball, toolchain, scenario) {
 	const svelte = JSON.parse(readFileSync(join(dir, 'node_modules', 'svelte', 'package.json'), 'utf8')).version;
 	run('pnpm', ['exec', 'svelte-check', '--tsconfig', './tsconfig.json', '--fail-on-warnings'], dir);
 	run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'warn'], dir);
-	const modules = bundledPackageModules(dir);
+	const chunks = bundledChunks(dir);
+	const modules = [...new Set(chunks.flatMap((chunk) => chunk.modules))].sort();
+	assert.deepEqual(modules.filter((module) => LAB_ONLY.test(module)), [], `${scenario.name}: bundle reaches Filmstrip, Shards or lab-only modules`);
+	const eager = new Set(chunks.filter((chunk) => chunk.entry).flatMap((chunk) => chunk.modules));
+	if (scenario.lazy) assert.ok(eager.has('slideshow/Slideshow.svelte'), `${scenario.name}: the entry chunk lacks the container`);
+	for (const module of scenario.lazy ?? []) assert.ok(!eager.has(module), `${scenario.name}: ${module} is in the entry chunk, not lazy`);
 	for (const required of scenario.required) assert.ok(modules.includes(required), `${scenario.name}: bundle lacks ${required}`);
 	const extra = modules.filter((module) => !scenario.allowed.test(module));
 	assert.deepEqual(extra, [], `${scenario.name}: bundle includes modules outside its entry`);
 	rmSync(dir, { recursive: true, force: true });
-	console.log(`ok ${name} (svelte ${svelte}) ${scenario.name}: ${modules.length} package modules bundled`);
+	const lazy = scenario.lazy ? `, ${chunks.filter((chunk) => !chunk.entry).length} lazy chunks` : '';
+	console.log(`ok ${name} (svelte ${svelte}) ${scenario.name}: ${modules.length} package modules bundled${lazy}`);
 }
 
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(toolchains);
