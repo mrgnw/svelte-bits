@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cdp, page, userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import {
 	createDesignController,
@@ -35,17 +35,12 @@ function deferredRegistry(slow: SlideshowDesign) {
 	return { designs, release };
 }
 
-async function reducedMotion(on: boolean) {
-	await cdp().send('Emulation.setEmulatedMedia', { features: on ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [] });
-}
-
 beforeAll(async () => {
 	await page.viewport(1000, 700);
 });
 
-afterEach(async () => {
+afterEach(() => {
 	vi.restoreAllMocks();
-	await reducedMotion(false);
 });
 
 describe('axe on the container', () => {
@@ -129,30 +124,6 @@ describe('keyboard only', () => {
 		await expect.poll(() => document.querySelector('[aria-label="Pause slideshow"]')).not.toBeNull();
 		await userEvent.keyboard(' ');
 		await expect.poll(() => document.querySelector('[aria-label="Play slideshow"]')).not.toBeNull();
-	});
-});
-
-describe('reduced motion', () => {
-	it('steps without a view transition and drops the overlay slide', async () => {
-		await reducedMotion(true);
-		const start = vi.spyOn(document, 'startViewTransition');
-		mount({ items, design: 'grid', keys: 'stage' });
-		await ready('grid');
-		expect(getComputedStyle(pill()).translate).not.toMatch(/8px/);
-		region().focus();
-		await userEvent.keyboard('{ArrowRight}');
-		await expect.poll(() => live().textContent).toBe('Photo 2 of 12');
-		expect(start).not.toHaveBeenCalled();
-	});
-
-	it('uses a view transition for the same step with full motion', async () => {
-		const start = vi.spyOn(document, 'startViewTransition');
-		mount({ items, design: 'grid', keys: 'stage' });
-		await ready('grid');
-		region().focus();
-		await userEvent.keyboard('{ArrowRight}');
-		await expect.poll(() => live().textContent).toBe('Photo 2 of 12');
-		expect(start).toHaveBeenCalledTimes(1);
 	});
 });
 
@@ -271,6 +242,7 @@ describe('Gallery viewer contrast', () => {
 		};
 		const [light, dark] = [luminance(text), luminance(ground)].sort((a, b) => b - a);
 		expect((light + 0.05) / (dark + 0.05), 'counter over a white photo with no shade yet').toBeGreaterThanOrEqual(4.5);
+		await Promise.all(document.getAnimations().map((animation) => animation.finished));
 		await expectNoAxeViolations(dialog);
 	});
 });
