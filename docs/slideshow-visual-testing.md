@@ -87,12 +87,14 @@ Two real differences showed up first and were fixed in this PR, not absorbed by 
 
 Both rules now set `box-sizing: border-box`. The stage offset also mattered: with the svelte-bits stage 16 px from the top and galerina's 56 px, Deck and Voronoi at 390×844 differed by about 1.1e-3 from antialiasing alone, which is why the harness now matches galerina's offset.
 
-## Running in CI
+## Where it runs
 
-Baselines depend on the browser build, the operating system's font rasteriser and the GPU path, so the committed baselines (macOS, full Chromium 158) will not match CI's Ubuntu headless shell. Run the visual project in CI only against baselines produced by the same pinned browser:
+The visual project runs locally, on the maintainer's machine, with Playwright's full Chromium (`channel: 'chromium'`, installed by `pnpm exec playwright install chromium`). The committed baselines were generated on macOS (arm64, Chromium 158) and are valid for macOS only: font rasterisation and the GPU path differ on other systems, so another system needs its own baselines (`pnpm test:visual:update`) and its own calibration before the threshold means anything there.
 
-1. Run it in the Playwright image that matches the installed `playwright` version, for example `mcr.microsoft.com/playwright:v1.65.0-noble`, with `pnpm install --frozen-lockfile`.
-2. Regenerate the baselines once inside that image (`pnpm test:visual:update`) and commit them; from then on regenerate only there.
-3. Add a separate CI job that runs `pnpm test:visual` in the same image, so a browser update shows up as one reviewed baseline commit. Keep it out of `pnpm test`, which runs on the host's Chromium.
+Recalibrate (`pnpm test:visual:report`, three runs) whenever Chromium or Playwright changes, and update the table above.
 
-Recalibrate (`pnpm test:visual:report`, three runs) whenever the image or the Playwright version changes, and update the table above.
+Optional, **untested** (Docker was not running when this was written): to produce Linux baselines in a pinned browser, run the project inside the Playwright image that matches the installed `playwright` version. These baselines would replace the macOS ones, so keep them on a separate branch or directory.
+
+```sh
+docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.65.0-noble sh -c 'corepack enable && pnpm install --frozen-lockfile && pnpm test:visual:update'
+```
