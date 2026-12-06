@@ -446,7 +446,7 @@
 		margin: 0;
 		padding: 8px 12px;
 		border-radius: 999px;
-		background: rgb(10 10 10 / 0.5);
+		background: rgb(10 10 10 / 0.86);
 		font: 500 13px/1 system-ui, sans-serif;
 		font-variant-numeric: tabular-nums;
 		pointer-events: none;

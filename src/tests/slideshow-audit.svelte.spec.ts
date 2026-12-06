@@ -250,6 +250,31 @@ describe('design modules resolving late', () => {
 	});
 });
 
+describe('Gallery viewer contrast', () => {
+	it('keeps the photo counter readable before the shade has faded in', async () => {
+		render(CoverflowStage, { design: 'gallery', items, index: 0, onselect: () => {} } as never);
+		await expect.poll(() => document.querySelector('[data-tile="2"]')).not.toBeNull();
+		document.querySelector<HTMLElement>('[data-tile="2"]')!.click();
+		const dialog = await vi.waitFor(() => {
+			const open = document.querySelector<HTMLDialogElement>('dialog[open]');
+			if (!open?.querySelector('[data-frame="2"]')) throw new Error('dialog not open');
+			return open;
+		});
+		const counter = dialog.querySelector<HTMLElement>('p[aria-live]')!;
+		const rgba = (value: string) => value.match(/[\d.]+/g)!.map(Number);
+		const [br, bg, bb, alpha = 1] = rgba(getComputedStyle(counter).backgroundColor);
+		const ground = [br, bg, bb].map((c) => c * alpha + 255 * (1 - alpha));
+		const text = rgba(getComputedStyle(counter).color).slice(0, 3);
+		const luminance = (rgb: number[]) => {
+			const [r, g, b] = rgb.map((c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		};
+		const [light, dark] = [luminance(text), luminance(ground)].sort((a, b) => b - a);
+		expect((light + 0.05) / (dark + 0.05), 'counter over a white photo with no shade yet').toBeGreaterThanOrEqual(4.5);
+		await expectNoAxeViolations(dialog);
+	});
+});
+
 describe('layout on a page without a box-sizing reset', () => {
 	it('centres the Coverflow main photo in a portrait stage', async () => {
 		expect(getComputedStyle(document.body).boxSizing).toBe('content-box');
