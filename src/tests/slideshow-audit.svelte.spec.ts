@@ -103,16 +103,16 @@ describe('keyboard only', () => {
 		expect(region().contains(document.activeElement)).toBe(true);
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.poll(() => live().textContent).toBe('Photo 2 of 12');
-		await expect.poll(() => region().contains(document.activeElement), 'focus stays in the stage').toBe(true);
+		await expect.poll(() => region().contains(document.activeElement), { message: 'focus stays in the stage' }).toBe(true);
 		await userEvent.keyboard('{End}');
 		await expect.poll(() => live().textContent).toBe('Photo 12 of 12');
-		await expect.poll(() => region().contains(document.activeElement), 'focus stays in the stage').toBe(true);
+		await expect.poll(() => region().contains(document.activeElement), { message: 'focus stays in the stage' }).toBe(true);
 		await userEvent.keyboard('{Home}');
 		await expect.poll(() => live().textContent).toBe('Photo 1 of 12');
-		await expect.poll(() => region().contains(document.activeElement), 'focus stays in the stage').toBe(true);
+		await expect.poll(() => region().contains(document.activeElement), { message: 'focus stays in the stage' }).toBe(true);
 		await userEvent.keyboard('{ArrowLeft}');
 		await expect.poll(() => live().textContent).toBe('Photo 12 of 12');
-		await expect.poll(() => region().contains(document.activeElement), 'focus stays in the stage').toBe(true);
+		await expect.poll(() => region().contains(document.activeElement), { message: 'focus stays in the stage' }).toBe(true);
 
 		await userEvent.keyboard('{Escape}');
 		const overlay = () => ({
