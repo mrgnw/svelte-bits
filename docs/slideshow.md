@@ -1,12 +1,12 @@
 # Using the slideshow (preview)
 
-The slideshow is being ported from Galerina in parts ([#23](https://github.com/mrgnw/svelte-bits/issues/23)). This page covers what exists so far: the item type and the Grid, Deck, Voronoi, Moving Grid, Coverflow, Slivers and Gallery designs. Full docs, the container, controllers and controls come later.
+The slideshow is being ported from Galerina in parts ([#23](https://github.com/mrgnw/svelte-bits/issues/23)). This page covers the item type, the seven designs, the `Slideshow` container, the gallery and design controllers and their two controls.
 
 ## Imports
 
 | Subpath | Exports |
 |-|-|
-| `@mrgnw/svelte-bits/slideshow` | Types: `SlideshowItem`, `SlideshowSource`, `SlideshowDesignProps`, `StageOptions` |
+| `@mrgnw/svelte-bits/slideshow` | Components `Slideshow`, `GalleryControls`, `DesignControls`; factories `createGalleryController`, `createDesignController`; attachments `galleryKeys`, `galleryPlayback`; label defaults `GALLERY_CONTROL_LABELS`, `DESIGN_CONTROL_LABELS`; `SLIDESHOW_DESIGNS`; types `SlideshowItem`, `SlideshowSource`, `SlideshowDesignProps`, `StageOptions`, `SlideshowDesign`, `GalleryController`, `GalleryControllerOptions`, `DesignController`, `DesignControllerOptions`, `DesignSelection`, `DesignRegistry`, `DesignLoader`, `DesignModule`, `DesignWeights`, `GalleryControlLabels`, `DesignControlLabels`, `SlideshowLabels`, `GalleryKeysOptions`, `GalleryKeyAction`, `GalleryExtraKeys` |
 | `@mrgnw/svelte-bits/slideshow/designs` | `GridSlideshow`, `DeckSlideshow`, `VoronoiSlideshow`, `MotionSlideshow`, `CoverflowSlideshow`, `SliversSlideshow`, `GallerySlideshow`, the types `Drift` and `ShardTransition`, plus the same four types |
 
 Svelte `^5.29.0` is required.
@@ -156,10 +156,158 @@ A justified grid of tiles that opens a full-screen viewer in a native `<dialog>`
 - The viewer image is named by the item's `alt`. Only when `alt` is `undefined` is it named "Photo N of M". An explicit empty `alt` keeps the image decorative. The thumbnail inside the viewer is always decorative, and the dialog is named "Photo viewer".
 - The viewer follows the photo it shows, so arrow keys work even if the parent does not write `index` back. Assign `onselect` to `index` to keep them in step.
 
+## Container
+
+`Slideshow` fills its parent, which must be positioned and have a definite size. It owns one gallery controller and one design controller, shows the active design, crossfades between designs and draws the gallery controls over the photos.
+
+```svelte
+<script lang="ts">
+	import { Slideshow, type SlideshowItem } from '@mrgnw/svelte-bits/slideshow';
+
+	const items: readonly SlideshowItem[] = [
+		{ id: 'dune', src: '/photos/dune.jpg', width: 1200, height: 800, alt: 'Dune at dusk' },
+		{ id: 'tide', src: '/photos/tide.jpg', width: 1200, height: 800, alt: 'Tide pools' },
+	];
+</script>
+
+<div class="stage">
+	<Slideshow {items} keys="stage" />
+</div>
+
+<style>
+	.stage {
+		position: relative;
+		height: min(70svh, 40rem);
+	}
+</style>
+```
+
+| Prop | Default | Meaning |
+|-|-|-|
+| `items` | | The photos. Pass `items` or `controller`, never both and never neither; either mistake throws. |
+| `controller` | | A gallery controller that owns the items, order, index and playback. |
+| `designs` | own controller | A design controller. Without one the container makes its own from `design` and `shuffle`. |
+| `design` | `'deck'` | Bindable. The selected design when the container owns its design controller. |
+| `shuffle` | `false` | Bindable. Design shuffle when the container owns its design controller. |
+| `keys` | off | `'stage'` handles keys while focus is inside the slideshow; `'document'` handles them anywhere on the page. |
+| `autoplay` | `false` | Start playing. Used only with `items`. |
+| `interval` | `4000` | Milliseconds between photos. Used only with `items`. |
+| `resumeAfter` | `0` | Milliseconds autoplay waits after a user action before it resumes. |
+| `controls` | `true` | Show the gallery controls overlay. |
+| `designPicker` | `false` | Add the design picker to the overlay. |
+| `labels` | English | `{ region, controls, designs }`: the region name, `GalleryControlLabels` and `DesignControlLabels` overrides. |
+| `label` | | A snippet rendered inside the overlay; it receives `{ design, shuffle }`. |
+
+Designs load on demand: the container imports each one by its own dynamic import, so a page that uses only the container downloads the shown design first. While design shuffle is on, the other designs with a positive weight preload when the browser is idle. If a design fails to load, the stage keeps the design it has; if the first one fails, the container tries the next one in the registry. During a crossfade the outgoing layer is `inert` and `aria-hidden`. The container also defines `--slideshow-ease`, `--slideshow-fade` and the `slideshow-fade` keyframes the designs use for reduced-motion fades, the photo view transitions and a focus ring for photos.
+
+Keys: Left and Right step and wrap, Home and End jump, Space plays and pauses. Keys are ignored with Alt, Ctrl or Meta, while typing in a field or `role="textbox"`, and when another handler already called `preventDefault` (the Gallery viewer does). Space on a focused button or link keeps its own action.
+
+## Gallery controller
+
+```ts
+import { createGalleryController } from '@mrgnw/svelte-bits/slideshow';
+
+const gallery = createGalleryController({ items, index: 0, playing: false, interval: 4000, onchange: (index) => {} });
+```
+
+- `items` (assignable), `order` (source offsets in display order), `orderedItems`, `index` (assignable), `playing` (assignable), `interval` (assignable, positive), `shuffled`.
+- `next()`, `previous()`, `first()`, `last()`, `select(index | id)`, `play()`, `pause()`, `toggle()`, `shuffleOrder(seed?)`, `restoreOrder()`.
+- Navigation wraps and is a no-op on empty and single-item lists. Assigning `index` clamps it; assigning `items` keeps the numeric index in range and does not follow the old photo.
+- `onchange(index)` fires once after a user change commits: keys, a click in a design, autoplay, the controls or a method call. Assigning `items` or `index`, and shuffling or restoring the order, never fire it.
+- A newer selection supersedes an older one that is still loading; an assignment, a list change or unmounting the stage cancels it.
+- `shuffleOrder(seed)` reorders the photos and keeps the current photo current; the same seed gives the same order. `restoreOrder()` returns to source order on the same photo.
+- One stage drives a controller at a time. Controls and observers can share it.
+
+`galleryKeys(controller, { scope })` and `galleryPlayback(controller, { resumeAfter })` are the attachments the container uses. Put them on your own stage to give a design keys or autoplay without the container. Playback ticks only while the stage is on screen and the page is visible, and stops when the element unmounts.
+
+## Design controller
+
+```ts
+import { createDesignController } from '@mrgnw/svelte-bits/slideshow';
+
+const design = createDesignController({ design: 'grid', shuffle: false, weights: { deck: 5, grid: 1 }, onchange: ({ design, shuffle }) => {} });
+```
+
+- `design` (assignable; shows it at once), `shown`, `displayed`, `loading`, `failed`, `shuffle` (assignable), `weights` (assignable), `designs`.
+- `pick(design)` and `toggleShuffle()` are the picker's actions; they call `onchange` with the settled `{ design, shuffle }`. Assignments never call it, so a URL written from `onchange` is never written back on autoplay or incoming navigation.
+- Default weights: Deck 5, Voronoi 4, Moving Grid 3, Grid, Coverflow and Slivers 1, Gallery 0. A custom map replaces them. Unknown names, negative or non-finite weights and a zero total throw.
+- While shuffle is on, the controller draws a new design once per committed photo change, never the one shown when another is possible, and never one with weight 0. A weight-0 design can still be picked. Assigning `index` or `items` on the gallery controller, reordering and play or pause never draw. Turning shuffle off keeps the shown design selected.
+- `seed` makes the draws repeatable.
+
+## Gallery controls
+
+`GalleryControls` is the overlay: Previous, Play/Pause, photo-order Shuffle, Next, a position readout and a polite live region ("Photo 2 of 12"). It needs only a gallery controller and positions itself over the nearest positioned ancestor.
+
+| Prop | Meaning |
+|-|-|
+| `controller` | The gallery controller. |
+| `labels` | `Partial<GalleryControlLabels>`: `previous`, `next`, `play`, `pause`, `shuffle`, `show`, `hide`, `position(index, count)`, `empty`. |
+| `label` | A snippet with no arguments, rendered at the start of the overlay. |
+| `reducedMotion` | Override the OS setting for the overlay's slide. |
+
+The overlay appears on any key press, on focus, and when the mouse moves within 112 px of the stage bottom; it hides 2.5 s later unless focus is inside it. Escape hides it and moves focus out. On touch screens (`hover: none`) a toggle button shows and hides it, with `aria-expanded`. Every button is at least 44 px and keeps 4.5:1 contrast over a white photo.
+
+## Design controls
+
+`DesignControls` is a group of design buttons (`aria-pressed` on the shown design) and a design shuffle toggle. It needs only a design controller and touches no URL; use the controller's `onchange` for that.
+
+| Prop | Meaning |
+|-|-|
+| `controller` | The design controller. |
+| `labels` | `Partial<DesignControlLabels>`: `picker` (group name), `shuffle`, `designs` (button text per design). |
+
+Photo-order shuffle and design shuffle are independent: one reorders photos, the other changes designs.
+
+## Two compositions
+
+A plain page passes `items` and gets the overlay; see [Container](#container).
+
+With external controllers and the design picker, for example to keep the selection in the URL:
+
+```svelte
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import {
+		DesignControls,
+		Slideshow,
+		createDesignController,
+		createGalleryController,
+		type SlideshowItem,
+	} from '@mrgnw/svelte-bits/slideshow';
+
+	let { items }: { items: readonly SlideshowItem[] } = $props();
+
+	const gallery = createGalleryController({ items: untrack(() => items), interval: 5000 });
+	const design = createDesignController({
+		design: 'grid',
+		onchange: ({ design, shuffle }) => {
+			const url = new URL(location.href);
+			url.searchParams.set('design', design);
+			url.searchParams.set('shuffle', shuffle ? '1' : '0');
+			history.pushState(history.state, '', url);
+		},
+	});
+</script>
+
+<div class="stage">
+	<Slideshow controller={gallery} designs={design} keys="stage" />
+</div>
+<DesignControls controller={design} />
+
+<style>
+	.stage {
+		position: relative;
+		height: min(75svh, 48rem);
+	}
+</style>
+```
+
+To show the picker inside the overlay instead, pass `designPicker` to `Slideshow`. Assign `gallery.items` when the list changes; the assignment is silent.
+
 ## Standing alone
 
-Each design is a component that knows nothing about the others. Without the container (a later part), three small things differ: the reduced-motion fade uses keyframes the container defines, so reduced motion switches photos without a fade; Slivers and Gallery use the container's easing curve (`--slideshow-ease`) when it is set and a built-in copy of it otherwise; and no design handles keyboard navigation of the photo list itself, only focus and activation of its own buttons (plus the viewer's keys above).
+Each design is a component that knows nothing about the others. Without the container, three small things differ: the reduced-motion fade uses keyframes the container defines, so reduced motion switches photos without a fade; Slivers and Gallery use the container's easing curve (`--slideshow-ease`) when it is set and a built-in copy of it otherwise; and no design handles keyboard navigation of the photo list itself, only focus and activation of its own buttons (plus the viewer's keys above).
 
 ## Packed check
 
-`pnpm test:packed` packs the library, installs the tarball in a temporary Vite + Svelte app at the repo's Svelte version and at 5.29, type-checks and builds it, and fails if the bundle of any one design contains package modules outside that design's entry (each of the seven designs gets its own scenario). Pass `current` or `floor` to run one.
+`pnpm test:packed` packs the library, installs the tarball in a temporary Vite + Svelte app at the repo's Svelte version and at 5.29, type-checks and builds it, and fails if the bundle of any one design contains package modules outside that design's entry (each of the seven designs gets its own scenario). A designs-only consumer bundles no container, controller or loader. A container-only consumer bundles the seven designs as lazy chunks outside its entry chunk. No bundle and no tarball file may match Filmstrip, Shards or a lab path. Pass `current` or `floor` to run one.

@@ -36,7 +36,7 @@ pnpm --dir "$SVELTE_BITS_REPO" prepack
 pnpm add "@mrgnw/svelte-bits@file:$SVELTE_BITS_REPO"
 ```
 
-The package exports TierBar and SpatialImage from `@mrgnw/svelte-bits`, SectionNav from `@mrgnw/svelte-bits/section-nav`, and the slideshow (in progress) from `@mrgnw/svelte-bits/slideshow` (types) and `@mrgnw/svelte-bits/slideshow/designs` (GridSlideshow, DeckSlideshow, VoronoiSlideshow, MotionSlideshow, CoverflowSlideshow, SliversSlideshow, GallerySlideshow); see [Using the slideshow](docs/slideshow.md). There is no `@mrgnw/svelte-bits/tierbar` export. The examples below are complete Svelte components.
+The package exports TierBar and SpatialImage from `@mrgnw/svelte-bits`, SectionNav from `@mrgnw/svelte-bits/section-nav`, and the slideshow (in progress) from `@mrgnw/svelte-bits/slideshow` (Slideshow, GalleryControls, DesignControls, the controllers and types) and `@mrgnw/svelte-bits/slideshow/designs` (GridSlideshow, DeckSlideshow, VoronoiSlideshow, MotionSlideshow, CoverflowSlideshow, SliversSlideshow, GallerySlideshow); see [Using the slideshow](docs/slideshow.md). There is no `@mrgnw/svelte-bits/tierbar` export. The examples below are complete Svelte components.
 
 ## TierBar
 
