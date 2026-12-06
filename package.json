@@ -44,6 +44,14 @@
 		"./section-nav": {
 			"types": "./dist/section-nav/index.d.ts",
 			"svelte": "./dist/section-nav/index.js"
+		},
+		"./slideshow": {
+			"types": "./dist/slideshow/index.d.ts",
+			"svelte": "./dist/slideshow/index.js"
+		},
+		"./slideshow/designs": {
+			"types": "./dist/slideshow/designs/index.d.ts",
+			"svelte": "./dist/slideshow/designs/index.js"
 		}
 	},
 	"scripts": {
@@ -82,7 +90,7 @@
 		"wrangler": "^4.158.0"
 	},
 	"peerDependencies": {
-		"svelte": "^5.0.0"
+		"svelte": "^5.29.0"
 	},
 	"browserslist": [
 		"baseline widely available"
