@@ -10,6 +10,7 @@ import {
 } from '#lib/slideshow/index.js';
 import { PUBLIC_DESIGNS } from '#lib/slideshow/internal/load-design.js';
 import SlideshowStage from './SlideshowStage.svelte';
+import CoverflowStage from './CoverflowSliversGalleryStage.svelte';
 import { expectNoAxeViolations } from './axe';
 import { itemsOf, nextFrames, wait } from './slideshow-fixtures';
 
@@ -235,6 +236,28 @@ describe('design modules resolving late', () => {
 		await wait(300);
 		expect(designs.displayed).toBe('deck');
 		expect([...document.querySelectorAll('[data-design-layer]')].map((el) => el.getAttribute('data-design-layer'))).toEqual(['deck']);
+	});
+});
+
+describe('layout on a page without a box-sizing reset', () => {
+	it('centres the Coverflow main photo in a portrait stage', async () => {
+		expect(getComputedStyle(document.body).boxSizing).toBe('content-box');
+		render(CoverflowStage, { design: 'coverflow', items, index: 0, onselect: () => {}, width: 358, height: 480 } as never);
+		const strip = await vi.waitFor(() => document.querySelector<HTMLElement>('[aria-label="Photo strip"]')!);
+		await expect.poll(() => strip.querySelector('[data-main]')).not.toBeNull();
+		await nextFrames(4);
+		expect(strip.clientHeight, 'the strip fills the stage, padding included').toBe(480);
+		const stage = strip.getBoundingClientRect();
+		const main = strip.querySelector('[data-main]')!.getBoundingClientRect();
+		expect(Math.abs(main.top + main.height / 2 - (stage.top + stage.height / 2))).toBeLessThanOrEqual(1);
+	});
+
+	it('keeps the revealed controls inside a narrow stage', async () => {
+		mount({ items, design: 'grid', designPicker: true, keys: 'stage', width: 358, height: 480 });
+		await ready('grid');
+		await userEvent.keyboard('{Shift}');
+		await expect.poll(() => getComputedStyle(pill()).opacity).toBe('1');
+		expect(pill().getBoundingClientRect().width, 'max-width is calc(100% - 24px) including padding').toBeLessThanOrEqual(358 - 24);
 	});
 });
 

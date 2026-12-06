@@ -282,6 +282,7 @@
 
 	.strip {
 		--peek: clamp(24px, 5cqw, 72px);
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		gap: clamp(4px, 0.8cqw, 12px);
