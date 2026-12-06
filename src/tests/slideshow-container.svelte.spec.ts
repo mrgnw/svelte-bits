@@ -409,6 +409,11 @@ describe('Gallery controls in the container', () => {
 		button('Shuffle display styles').click();
 		await wait(50);
 		expectUsableOverWhite('[data-slideshow-controls] button', 12);
+		await userEvent.hover(toggle());
+		await expect.poll(() => toggle().matches(':hover')).toBe(true);
+		expectUsableOverWhite('button[aria-expanded]', 1);
+		await userEvent.hover(button('Shuffle photo order'));
+		expect(getComputedStyle(button('Shuffle photo order')).backgroundColor, 'pressed shuffle keeps its fill on hover').toBe('rgba(255, 255, 255, 0.2)');
 	});
 
 	it('drops the slide of the hidden controls for reduced motion', async () => {

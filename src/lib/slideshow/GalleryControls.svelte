@@ -229,8 +229,10 @@
 		cursor: pointer;
 	}
 
-	button:hover {
-		background: rgb(255 255 255 / 0.12);
+	@media (hover: hover) {
+		button:where(:not(.toggle)):hover {
+			background: rgb(255 255 255 / 0.12);
+		}
 	}
 
 	button:focus-visible {
