@@ -1,0 +1,158 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+
+const repo = join(import.meta.dirname, '..');
+const installed = (name) => JSON.parse(readFileSync(join(repo, 'node_modules', name, 'package.json'), 'utf8')).version;
+
+const toolchains = {
+	current: {
+		svelte: installed('svelte'),
+		vite: installed('vite'),
+		'@sveltejs/vite-plugin-svelte': installed('@sveltejs/vite-plugin-svelte'),
+		'svelte-check': installed('svelte-check'),
+		typescript: installed('typescript')
+	},
+	floor: {
+		svelte: '~5.29.0',
+		vite: '^6.0.0',
+		'@sveltejs/vite-plugin-svelte': '^5.0.0',
+		'svelte-check': installed('svelte-check'),
+		typescript: '~5.8.0'
+	}
+};
+
+const GRID_MODULES =
+	/^slideshow\/(types\.js|designs\/(index\.js|GridSlideshow\.svelte|grid-layout\.js)|internal\/(SlideshowImage\.svelte|(geometry|image|items|layout|photo|ring)\.js))$/;
+
+const scenarios = [
+	{
+		name: 'grid',
+		app: `<script lang="ts">
+	import { GridSlideshow, type SlideshowDesignProps } from '@mrgnw/svelte-bits/slideshow/designs';
+	import type { SlideshowItem, SlideshowSource, StageOptions } from '@mrgnw/svelte-bits/slideshow';
+
+	const sources: SlideshowSource[] = [{ srcset: '/a.avif 800w', type: 'image/avif' }];
+	const items: readonly SlideshowItem[] = [
+		{ id: 'a', src: '/a.jpg', width: 300, height: 200, alt: 'A', sources },
+		{ id: 'b', src: '/b.jpg', width: 200, height: 300, focus: [20, 80] }
+	];
+	// @ts-expect-error id is required
+	const missingId: SlideshowItem = { src: '/c.jpg', width: 1, height: 1 };
+	const stage: StageOptions = { reducedMotion: true };
+	let index = $state(0);
+	const props: SlideshowDesignProps = { items, index: 0, onselect: (i: number) => (index = i), ...stage };
+	void missingId;
+	void props;
+</script>
+
+<div style="position: relative; height: 400px">
+	<GridSlideshow {items} {index} onselect={(i) => (index = i)} {...stage} />
+</div>
+`,
+		allowed: GRID_MODULES,
+		required: ['slideshow/designs/GridSlideshow.svelte', 'slideshow/designs/grid-layout.js']
+	}
+];
+
+function run(cmd, args, cwd) {
+	execFileSync(cmd, args, { cwd, stdio: 'inherit' });
+}
+
+function pack(dir) {
+	run('pnpm', ['pack', '--pack-destination', dir], repo);
+	const tarball = readdirSync(dir).find((file) => file.endsWith('.tgz'));
+	assert.ok(tarball, 'pnpm pack produced no tarball');
+	return join(dir, tarball);
+}
+
+function inspectTarball(tarball) {
+	const files = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).trim().split('\n');
+	const leaked = files.filter((file) => /\.(spec|test|check)\.|\/(tests|fixtures|captures|routes)\/|__snapshots__/.test(file));
+	assert.deepEqual(leaked, [], 'tarball contains test, fixture or app files');
+	for (const entry of ['slideshow/index.js', 'slideshow/index.d.ts', 'slideshow/designs/index.js', 'slideshow/designs/index.d.ts']) {
+		assert.ok(files.includes(`package/dist/${entry}`), `tarball lacks dist/${entry}`);
+	}
+	const manifest = JSON.parse(execFileSync('tar', ['-xzOf', tarball, 'package/package.json'], { encoding: 'utf8' }));
+	assert.equal(manifest.dependencies, undefined, 'package declares runtime dependencies');
+	assert.equal(manifest.peerDependencies.svelte, '^5.29.0');
+}
+
+function writeConsumer(dir, tarball, toolchain, scenario) {
+	mkdirSync(join(dir, 'src'), { recursive: true });
+	const pkg = {
+		name: 'svelte-bits-consumer',
+		private: true,
+		type: 'module',
+		devDependencies: { ...toolchain, '@mrgnw/svelte-bits': `file:${tarball}` }
+	};
+	writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg, null, '\t'));
+	writeFileSync(join(dir, 'index.html'), '<!doctype html><div id="app"></div><script type="module" src="/src/main.ts"></script>');
+	writeFileSync(
+		join(dir, 'vite.config.js'),
+		`import { svelte } from '@sveltejs/vite-plugin-svelte';\nexport default { plugins: [svelte()], build: { sourcemap: true } };\n`
+	);
+	writeFileSync(
+		join(dir, 'svelte.config.js'),
+		`import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';\nexport default { preprocess: vitePreprocess() };\n`
+	);
+	writeFileSync(
+		join(dir, 'tsconfig.json'),
+		JSON.stringify({
+			compilerOptions: {
+				target: 'es2022',
+				module: 'esnext',
+				moduleResolution: 'bundler',
+				strict: true,
+				verbatimModuleSyntax: true,
+				noEmit: true,
+				types: []
+			},
+			include: ['src']
+		})
+	);
+	writeFileSync(join(dir, 'src', 'main.ts'), `import { mount } from 'svelte';\nimport App from './App.svelte';\nmount(App, { target: document.getElementById('app')! });\n`);
+	writeFileSync(join(dir, 'src', 'App.svelte'), scenario.app);
+}
+
+function bundledPackageModules(dir) {
+	const assets = join(dir, 'dist', 'assets');
+	const marker = '@mrgnw/svelte-bits/dist/';
+	const modules = new Set();
+	for (const file of readdirSync(assets).filter((name) => name.endsWith('.js.map'))) {
+		for (const source of JSON.parse(readFileSync(join(assets, file), 'utf8')).sources) {
+			const at = source.lastIndexOf(marker);
+			if (at >= 0) modules.add(source.slice(at + marker.length));
+		}
+	}
+	return [...modules].sort();
+}
+
+function checkScenario(name, tarball, toolchain, scenario) {
+	const dir = mkdtempSync(join(tmpdir(), `svelte-bits-${name}-${scenario.name}-`));
+	writeConsumer(dir, tarball, toolchain, scenario);
+	run('pnpm', ['install', '--ignore-workspace', '--config.strict-peer-dependencies=true', '--config.auto-install-peers=false'], dir);
+	const svelte = JSON.parse(readFileSync(join(dir, 'node_modules', 'svelte', 'package.json'), 'utf8')).version;
+	run('pnpm', ['exec', 'svelte-check', '--tsconfig', './tsconfig.json', '--fail-on-warnings'], dir);
+	run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'warn'], dir);
+	const modules = bundledPackageModules(dir);
+	for (const required of scenario.required) assert.ok(modules.includes(required), `${scenario.name}: bundle lacks ${required}`);
+	const extra = modules.filter((module) => !scenario.allowed.test(module));
+	assert.deepEqual(extra, [], `${scenario.name}: bundle includes modules outside its entry`);
+	rmSync(dir, { recursive: true, force: true });
+	console.log(`ok ${name} (svelte ${svelte}) ${scenario.name}: ${modules.length} package modules bundled`);
+}
+
+const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(toolchains);
+for (const name of names) assert.ok(toolchains[name], `unknown toolchain "${name}"; use ${Object.keys(toolchains).join(' or ')}`);
+
+const packDir = mkdtempSync(join(tmpdir(), 'svelte-bits-pack-'));
+try {
+	const tarball = pack(packDir);
+	inspectTarball(tarball);
+	for (const name of names) for (const scenario of scenarios) checkScenario(name, tarball, toolchains[name], scenario);
+} finally {
+	rmSync(packDir, { recursive: true, force: true });
+}
