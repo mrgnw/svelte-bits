@@ -1,6 +1,6 @@
 <svelte:head>
 	<title>svelte-bits</title>
-	<meta name="description" content="Reusable Svelte 5 components: TierBar, SectionNav and SpatialImage." />
+	<meta name="description" content="Reusable Svelte 5 components: TierBar, SectionNav, Slideshow and SpatialImage." />
 </svelte:head>
 
 <header class="hero">
@@ -17,6 +17,10 @@
 	<li>
 		<a href="/section-nav">SectionNav</a>
 		<p>A sections sidebar that tracks the heading in view and becomes a popover bar on narrow screens.</p>
+	</li>
+	<li>
+		<a href="/slideshow">Slideshow</a>
+		<p>A photo slideshow with seven designs, a gallery controller and a design controller.</p>
 	</li>
 	<li>
 		<a href="/spatial-image">SpatialImage</a>

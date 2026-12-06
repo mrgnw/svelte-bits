@@ -27,6 +27,7 @@
 		<ul id="site-menu" popover bind:this={menu} ontoggle={(event) => (open = event.newState === 'open')}>
 			<li><a href="/tier-bar" aria-current={current('/tier-bar')}>TierBar</a></li>
 			<li><a href="/section-nav" aria-current={current('/section-nav')}>SectionNav</a></li>
+			<li><a href="/slideshow" aria-current={current('/slideshow')}>Slideshow</a></li>
 			<li>
 				<a href="/spatial-image" aria-current={current('/spatial-image')}>SpatialImage</a>
 				<ul>
