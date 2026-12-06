@@ -173,6 +173,7 @@
 	}
 
 	.pill {
+		box-sizing: border-box;
 		position: absolute;
 		left: 50%;
 		bottom: max(16px, env(safe-area-inset-bottom));
