@@ -57,6 +57,7 @@
 	const shownAt = new WeakMap<HTMLElement, number>()
 	let settled = false
 	let ease = ''
+	const DEFAULT_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)'
 
 	function fadeIn(el: HTMLElement) {
 		el.animate({ opacity: [0, 1] }, { duration: FADE_MS, easing: 'ease' })
@@ -84,7 +85,7 @@
 				if (fades) fadeIn(el)
 				return
 			}
-			running.set(el, el.animate({ [prop]: [from, value] }, { duration: MORPH_MS, easing: (ease ||= getComputedStyle(el).getPropertyValue('--slideshow-ease')) }))
+			running.set(el, el.animate({ [prop]: [from, value] }, { duration: MORPH_MS, easing: (ease ||= getComputedStyle(el).getPropertyValue('--slideshow-ease') || DEFAULT_EASE) }))
 		}
 	}
 </script>
