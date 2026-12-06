@@ -73,27 +73,34 @@
 		else controller.shuffleOrder()
 	}
 
-	function onkeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') hide()
-		else reveal()
+	function ownsKey(stage: HTMLElement, target: EventTarget | null): boolean {
+		const doc = stage.ownerDocument
+		const onPage = target === doc.body || target === doc.documentElement || target === doc
+		if (!onPage) return target instanceof Node && stage.contains(target)
+		return stage.matches(':hover') || doc.querySelectorAll('[data-slideshow-controls]').length === 1
 	}
 
 	const watchStage: Attachment<HTMLElement> = (shell) => {
 		stage = shell.parentElement
+		const onkeydown = (event: KeyboardEvent) => {
+			if (!stage || !ownsKey(stage, event.target)) return
+			if (event.key === 'Escape') hide()
+			else reveal()
+		}
+		shell.ownerDocument.addEventListener('keydown', onkeydown)
 		const onpointermove = (event: PointerEvent) => {
 			if (event.pointerType !== 'mouse' || !stage) return
 			if (event.clientY > stage.getBoundingClientRect().bottom - REVEAL_BAND_PX) reveal()
 		}
 		stage?.addEventListener('pointermove', onpointermove)
 		return () => {
+			shell.ownerDocument.removeEventListener('keydown', onkeydown)
 			stage?.removeEventListener('pointermove', onpointermove)
 			stage = undefined
 			clearTimeout(hideTimer)
 		}
 	}
 </script>
-
-<svelte:window {onkeydown} />
 
 <div class="shell" {@attach watchStage}>
 	<p class="live" aria-live="polite" aria-atomic="true">{position}</p>
