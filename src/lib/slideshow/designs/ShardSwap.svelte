@@ -142,7 +142,7 @@
 
 	.shard.in {
 		animation-name: shard-in;
-		animation-timing-function: var(--slideshow-ease);
+		animation-timing-function: var(--slideshow-ease, cubic-bezier(0.23, 1, 0.32, 1));
 	}
 
 	@keyframes shard-out {

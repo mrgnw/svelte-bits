@@ -20,6 +20,7 @@
 	const MIN_REVERSE = 0.4
 	const NAV_MS = 180
 	const THUMB_WAIT_MS = 100
+	const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)'
 
 	let { items, index: requestedIndex, onselect, reducedMotion: reducedMotionProp }: SlideshowDesignProps = $props()
 	let photos = $derived(photosOf(items))
@@ -109,7 +110,7 @@
 		for (const animation of previous?.animations ?? []) animation.cancel()
 		const options: KeyframeAnimationOptions = {
 			duration: reducedMotion ? FADE_MS : MORPH_MS * Math.max(MIN_REVERSE, progress),
-			easing: reducedMotion ? 'ease-out' : getComputedStyle(plan[0][0]).getPropertyValue('--slideshow-ease'),
+			easing: reducedMotion ? 'ease-out' : getComputedStyle(plan[0][0]).getPropertyValue('--slideshow-ease').trim() || EASE,
 			fill: 'both',
 		}
 		const animations = plan.map(([node, frames]) => node.animate(frames, options))
@@ -372,7 +373,7 @@
 		position: relative;
 		grid-area: 1 / 1;
 		transform-origin: 0 0;
-		transition: translate 320ms var(--slideshow-ease);
+		transition: translate 320ms var(--slideshow-ease, cubic-bezier(0.23, 1, 0.32, 1));
 	}
 
 	.frame.dragging {

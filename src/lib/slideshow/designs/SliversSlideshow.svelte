@@ -266,7 +266,7 @@
 
 <style>
 	.stage {
-		--move: var(--ms) var(--slideshow-ease);
+		--move: var(--ms) var(--slideshow-ease, cubic-bezier(0.23, 1, 0.32, 1));
 		--hover: 160ms ease;
 		position: absolute;
 		inset: 0;
