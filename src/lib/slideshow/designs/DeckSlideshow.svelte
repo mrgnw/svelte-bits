@@ -33,6 +33,10 @@
 	let flying = $state<string | null>(null)
 	let dragging = $state<string | null>(null)
 	let memory: DeckMemory = { main: null, anchor: null, pile: [] }
+	let order: string[] = []
+	let mainNode: HTMLElement | null = null
+	let mainHidFocus = false
+	let thrown: string | null = null
 	const springs = new Map<string, Spring<Pose>>()
 	const flights = new Map<string, ReturnType<typeof setTimeout>>()
 
@@ -52,8 +56,30 @@
 		memory = dealt.memory
 		const names = new Set(dealt.cards.map((card) => card.name))
 		for (const name of springs.keys()) if (!names.has(name)) springs.delete(name)
-		return dealt.cards
+		return inFirstSeenOrder(dealt.cards)
 	})
+
+	function inFirstSeenOrder(dealt: DealtCard[]): DealtCard[] {
+		const byName = new Map(dealt.map((card) => [card.name, card]))
+		const kept = order.filter((name) => byName.has(name))
+		const known = new Set(kept)
+		order = [...kept, ...dealt.map((card) => card.name).filter((name) => !known.has(name))]
+		return order.map((name) => byName.get(name) as DealtCard)
+	}
+
+	function noteHiddenMain(event: FocusEvent) {
+		mainHidFocus = event.target === mainNode && event.relatedTarget === null && !!mainNode?.matches('[hidden], [inert]')
+	}
+
+	function followMain(node: HTMLElement) {
+		const previous = mainNode
+		const hid = mainHidFocus
+		mainNode = node
+		mainHidFocus = false
+		if (!previous || previous === node) return
+		const active = document.activeElement
+		if (active === previous || (hid && (!active || active === document.body))) node.focus({ preventScroll: true })
+	}
 
 	function springFor(card: DealtCard): Spring<Pose> {
 		let spring = springs.get(card.name)
@@ -75,10 +101,11 @@
 	}
 
 	function place(name: string): Attachment<HTMLElement> {
-		return () => {
+		return (node) => {
 			const card = cards.find((c) => c.name === name)
 			if (!card) return
 			untrack(() => {
+				if (card.role === 'main') followMain(node)
 				const spring = springs.get(name)
 				if (!spring || dragging === name) return
 				if (flying === name) {
@@ -127,6 +154,7 @@
 	}
 
 	function grab(event: PointerEvent, card: DealtCard) {
+		thrown = null
 		if (card.role !== 'main' || drag || flying === card.name || event.button !== 0) return
 		const spring = springs.get(card.name)
 		if (!spring) return
@@ -170,8 +198,18 @@
 		const py = spring.current.y - card.pose.y + vy * PROJECTION_S
 		const reach = Math.hypot(px, py)
 		const threshold = Math.max(MIN_THROW, Math.min(card.box.width, card.box.height) * THROW_SHARE)
-		if (reach > threshold) fling(card, spring, px / reach, py / reach)
-		else rest(spring, card.pose)
+		if (reach > threshold) {
+			thrown = card.name
+			fling(card, spring, px / reach, py / reach)
+		} else rest(spring, card.pose)
+	}
+
+	function choose(event: MouseEvent, card: DealtCard) {
+		if (event.detail > 0 && thrown === card.name) {
+			thrown = null
+			return
+		}
+		onselect(card.i)
 	}
 
 	const clearFlightsOnUnmount: Attachment = () => () => {
@@ -185,7 +223,7 @@
 	}
 </script>
 
-<div class={['stage', reducedMotion && 'still']} bind:clientWidth={width} bind:clientHeight={height} {@attach clearFlightsOnUnmount}>
+<div class={['stage', reducedMotion && 'still']} bind:clientWidth={width} bind:clientHeight={height} onfocusout={noteHiddenMain} {@attach clearFlightsOnUnmount}>
 	{#each cards as card (card.name)}
 		{@const pose = springFor(card).current}
 		{@const shown = card.role !== 'hidden'}
@@ -203,7 +241,7 @@
 			style:z-index={flying === card.name ? 100 : card.z}
 			style:--edge="{3 / card.pose.s}px"
 			style:--lift="{1 / card.pose.s}"
-			onclick={() => onselect(card.i)}
+			onclick={(event) => choose(event, card)}
 			onpointerdown={(event) => grab(event, card)}
 			onpointermove={move}
 			onpointerup={release}
