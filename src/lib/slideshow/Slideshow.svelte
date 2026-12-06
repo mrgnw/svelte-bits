@@ -109,6 +109,24 @@
 		if (applied) warmNeighbors(photos, next, sizesFor)
 	}
 
+	function liveMain(stage: HTMLElement): HTMLElement {
+		const mains = stage.querySelectorAll<HTMLElement>('[data-main]')
+		return [...mains].find((main) => !main.closest('[inert]')) ?? stage
+	}
+
+	const keepFocus: Attachment<HTMLElement> = (stage) => {
+		const onfocusout = (event: FocusEvent) => {
+			const left = event.target
+			if (event.relatedTarget !== null || !(left instanceof HTMLElement) || !left.closest('[inert]')) return
+			queueMicrotask(() => {
+				const now = document.activeElement
+				if (!now || now === document.body) liveMain(stage).focus({ preventScroll: true })
+			})
+		}
+		stage.addEventListener('focusout', onfocusout)
+		return () => stage.removeEventListener('focusout', onfocusout)
+	}
+
 	const driveStage: Attachment<HTMLElement> = (stage) => {
 		stageElement = stage
 		const decoding = new AbortController()
@@ -152,6 +170,7 @@
 	bind:clientWidth={stageWidth}
 	bind:clientHeight={stageHeight}
 	{@attach driveStage}
+	{@attach keepFocus}
 	{@attach syncProps}
 	{@attach syncDesign}
 	{@attach galleryPlayback(controller, { resumeAfter })}
