@@ -27,6 +27,30 @@ const toolchains = {
 const GRID_MODULES =
 	/^slideshow\/(types\.js|designs\/(index\.js|GridSlideshow\.svelte|grid-layout\.js)|internal\/(SlideshowImage\.svelte|(geometry|image|items|layout|photo|ring)\.js))$/;
 
+const designModules = (files, internals = []) =>
+	new RegExp(
+		`^slideshow/(types\\.js|designs/(index\\.js|${files.join('|')})|internal/(SlideshowImage\\.svelte|(geometry|image|items|layout|photo|ring${internals.map((name) => `|${name}`).join('')})\\.js))$`
+	);
+
+const appFor = (component) => `<script lang="ts">
+	import { ${component}, type SlideshowDesignProps } from '@mrgnw/svelte-bits/slideshow/designs';
+	import type { SlideshowItem, StageOptions } from '@mrgnw/svelte-bits/slideshow';
+
+	const items: readonly SlideshowItem[] = [
+		{ id: 'a', src: '/a.jpg', width: 300, height: 200, alt: 'A' },
+		{ id: 'b', src: '/b.jpg', width: 200, height: 300 }
+	];
+	const stage: StageOptions = { reducedMotion: true };
+	let index = $state(0);
+	const props: SlideshowDesignProps = { items, index: 0, onselect: (i: number) => (index = i), ...stage };
+	void props;
+</script>
+
+<div style="position: relative; height: 400px">
+	<${component} {items} {index} onselect={(i) => (index = i)} {...stage} />
+</div>
+`;
+
 const scenarios = [
 	{
 		name: 'grid',
@@ -54,6 +78,24 @@ const scenarios = [
 `,
 		allowed: GRID_MODULES,
 		required: ['slideshow/designs/GridSlideshow.svelte', 'slideshow/designs/grid-layout.js']
+	},
+	{
+		name: 'deck',
+		app: appFor('DeckSlideshow'),
+		allowed: designModules(['DeckSlideshow\\.svelte', 'deck-layout\\.js']),
+		required: ['slideshow/designs/DeckSlideshow.svelte', 'slideshow/designs/deck-layout.js']
+	},
+	{
+		name: 'voronoi',
+		app: appFor('VoronoiSlideshow'),
+		allowed: designModules(['VoronoiSlideshow\\.svelte', 'voronoi-layout\\.js'], ['fade']),
+		required: ['slideshow/designs/VoronoiSlideshow.svelte', 'slideshow/designs/voronoi-layout.js']
+	},
+	{
+		name: 'motion',
+		app: appFor('MotionSlideshow'),
+		allowed: designModules(['MotionSlideshow\\.svelte', 'motion-layout\\.js']),
+		required: ['slideshow/designs/MotionSlideshow.svelte', 'slideshow/designs/motion-layout.js']
 	}
 ];
 
