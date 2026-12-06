@@ -1,0 +1,261 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cdp, page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import {
+	createDesignController,
+	createGalleryController,
+	SLIDESHOW_DESIGNS,
+	type DesignRegistry,
+	type SlideshowDesign
+} from '#lib/slideshow/index.js';
+import { PUBLIC_DESIGNS } from '#lib/slideshow/internal/load-design.js';
+import SlideshowStage from './SlideshowStage.svelte';
+import { expectNoAxeViolations } from './axe';
+import { itemsOf, nextFrames, wait } from './slideshow-fixtures';
+
+const items = itemsOf(12);
+const mount = (props: Record<string, unknown>) => render(SlideshowStage, props as never);
+const live = () => document.querySelector<HTMLElement>('.slideshow > .shell > p[aria-live]') ?? document.querySelector<HTMLElement>('p[aria-live]')!;
+const pill = () => document.querySelector<HTMLElement>('[data-slideshow-controls]')!;
+const region = () => document.querySelector<HTMLElement>('.slideshow')!;
+const onScreen = (el: Element) => getComputedStyle(el).visibility === 'visible';
+const nameOf = (el: Element | null) => el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? '';
+const lostFocus = () => !document.activeElement || document.activeElement === document.body;
+
+async function ready(design: string) {
+	await expect.poll(() => document.querySelector(`[data-design-layer="${design}"] [data-slideshow-photo]`)).not.toBeNull();
+	await expect.poll(() => live().textContent).toMatch(/^Photo \d+ of \d+$/);
+}
+
+function deferredRegistry(slow: SlideshowDesign) {
+	let release!: () => void;
+	const gate = new Promise<void>((done) => (release = done));
+	const designs = { ...PUBLIC_DESIGNS, [slow]: () => gate.then(PUBLIC_DESIGNS[slow]) } as DesignRegistry<SlideshowDesign>;
+	return { designs, release };
+}
+
+async function reducedMotion(on: boolean) {
+	await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: on ? 'reduce' : 'no-preference' }] });
+}
+
+beforeAll(async () => {
+	await page.viewport(1000, 700);
+});
+
+afterEach(async () => {
+	vi.restoreAllMocks();
+	await reducedMotion(false);
+});
+
+describe('axe on the container', () => {
+	for (const design of SLIDESHOW_DESIGNS) {
+		it(`${design}: hidden overlay, then visible with both controls`, async () => {
+			mount({ items, design, designPicker: true, keys: 'stage' });
+			await ready(design);
+			expect(onScreen(pill())).toBe(false);
+			await expectNoAxeViolations(region());
+			await userEvent.keyboard('{Shift}');
+			await expect.poll(() => getComputedStyle(pill()).opacity).toBe('1');
+			await expectNoAxeViolations(region());
+		});
+	}
+
+	it('touch toggle shown and the Gallery dialog open', async () => {
+		mount({ items, design: 'gallery', designPicker: true, keys: 'stage' });
+		await ready('gallery');
+		document.querySelector<HTMLElement>('button[aria-expanded]')!.style.display = 'grid';
+		await expectNoAxeViolations(region());
+		document.querySelector<HTMLElement>('[data-tile="1"]')!.click();
+		await expect.poll(() => document.querySelector('dialog[open] [data-frame="1"]')).not.toBeNull();
+		await expectNoAxeViolations(document.querySelector('dialog[open]')!);
+		const exposed = [...document.querySelectorAll('[aria-live]')].filter((el) => document.querySelector('dialog[open]')!.contains(el));
+		expect(exposed, 'one live region outside the inert page').toHaveLength(1);
+	});
+});
+
+describe('keyboard only', () => {
+	it('tabs through the photos and both controls in order, never into hidden controls', async () => {
+		mount({ items, design: 'grid', designPicker: true, keys: 'stage' });
+		await ready('grid');
+		const before = Object.assign(document.createElement('button'), { textContent: 'before' });
+		document.body.prepend(before);
+		before.focus();
+		const visited: string[] = [];
+		for (let step = 0; step < 40 && visited.at(-1) !== 'Next photo'; step++) {
+			await userEvent.tab();
+			const active = document.activeElement!;
+			expect(region().contains(active), `step ${step} stays in the slideshow`).toBe(true);
+			expect(active.closest('[inert], [aria-hidden="true"]'), `${nameOf(active)} is not hidden`).toBeNull();
+			if (active.closest('[data-slideshow-controls]')) expect(onScreen(pill()), `${nameOf(active)} focused while the pill is visible`).toBe(true);
+			visited.push(nameOf(active));
+		}
+		before.remove();
+		const controls = visited.slice(visited.indexOf(SLIDESHOW_DESIGNS[0]));
+		expect(controls).toEqual([...SLIDESHOW_DESIGNS, 'Shuffle display styles', 'Previous photo', 'Play slideshow', 'Shuffle photo order', 'Next photo']);
+		expect(visited.slice(0, visited.indexOf(SLIDESHOW_DESIGNS[0])).every((name) => /photo \d+/i.test(name)), 'photos come first').toBe(true);
+	});
+
+	it('operates the stage with arrows, Home, End, Space and Escape', async () => {
+		mount({ items, design: 'grid', designPicker: true, keys: 'stage' });
+		await ready('grid');
+		await userEvent.tab();
+		expect(region().contains(document.activeElement)).toBe(true);
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(() => live().textContent).toBe('Photo 2 of 12');
+		await userEvent.keyboard('{End}');
+		await expect.poll(() => live().textContent).toBe('Photo 12 of 12');
+		await userEvent.keyboard('{Home}');
+		await expect.poll(() => live().textContent).toBe('Photo 1 of 12');
+		await userEvent.keyboard('{ArrowLeft}');
+		await expect.poll(() => live().textContent).toBe('Photo 12 of 12');
+		expect(lostFocus()).toBe(false);
+
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => onScreen(pill())).toBe(false);
+		region().focus();
+		await userEvent.keyboard(' ');
+		await expect.poll(() => document.querySelector('[aria-label="Pause slideshow"]')).not.toBeNull();
+		await userEvent.keyboard(' ');
+		await expect.poll(() => document.querySelector('[aria-label="Play slideshow"]')).not.toBeNull();
+	});
+});
+
+describe('reduced motion', () => {
+	it('steps without a view transition and drops the overlay slide', async () => {
+		await reducedMotion(true);
+		const start = vi.spyOn(document, 'startViewTransition');
+		mount({ items, design: 'grid', keys: 'stage' });
+		await ready('grid');
+		expect(getComputedStyle(pill()).translate).not.toMatch(/8px/);
+		region().focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(() => live().textContent).toBe('Photo 2 of 12');
+		expect(start).not.toHaveBeenCalled();
+	});
+
+	it('uses a view transition for the same step with full motion', async () => {
+		const start = vi.spyOn(document, 'startViewTransition');
+		mount({ items, design: 'grid', keys: 'stage' });
+		await ready('grid');
+		region().focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(() => live().textContent).toBe('Photo 2 of 12');
+		expect(start).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('focus after commits and design swaps', () => {
+	for (const design of SLIDESHOW_DESIGNS.filter((name) => name !== 'gallery')) {
+		it(`${design}: stepping from the focused main photo never drops focus to the body`, async () => {
+			mount({ items, design, keys: 'stage' });
+			await ready(design);
+			document.querySelector<HTMLElement>(`[data-design-layer="${design}"] [data-main]`)!.focus();
+			for (const photo of [2, 3, 4]) {
+				await userEvent.keyboard('{ArrowRight}');
+				await expect.poll(() => live().textContent).toBe(`Photo ${photo} of 12`);
+				await nextFrames(3);
+				expect(lostFocus(), `focus after step to ${photo}`).toBe(false);
+				expect(region().contains(document.activeElement)).toBe(true);
+			}
+		});
+	}
+
+	it('moves focus from the outgoing layer to the incoming main photo when a slow design lands', async () => {
+		const { designs: registry, release } = deferredRegistry('voronoi');
+		const designs = createDesignController({ designs: registry, design: 'grid' });
+		mount({ controller: createGalleryController({ items }), designs, keys: 'stage' });
+		await ready('grid');
+		designs.pick('voronoi');
+		document.querySelector<HTMLElement>('[data-design-layer="grid"] [data-main]')!.focus();
+		release();
+		await expect.poll(() => document.querySelector('[data-design-layer="voronoi"]')?.contains(document.activeElement)).toBe(true);
+		expect(document.activeElement?.hasAttribute('data-main')).toBe(true);
+	});
+
+	it('leaves focus that moved out of the outgoing layer where it is', async () => {
+		const { designs: registry, release } = deferredRegistry('voronoi');
+		const designs = createDesignController({ designs: registry, design: 'grid' });
+		mount({ controller: createGalleryController({ items }), designs, designPicker: true, keys: 'stage' });
+		await ready('grid');
+		await userEvent.keyboard('{Shift}');
+		const picker = [...document.querySelectorAll<HTMLButtonElement>('[data-design-controls] button')].find((b) => b.textContent?.trim() === 'voronoi')!;
+		picker.focus();
+		picker.click();
+		release();
+		await expect.poll(() => designs.displayed).toBe('voronoi');
+		await wait(600);
+		expect(document.activeElement).toBe(picker);
+	});
+
+	it('does not pull focus back from an outside input during commits', async () => {
+		mount({ items, design: 'grid', keys: 'stage' });
+		await ready('grid');
+		const input = document.createElement('input');
+		document.body.appendChild(input);
+		document.querySelector<HTMLElement>('[data-main]')!.focus();
+		await userEvent.keyboard('{ArrowRight}');
+		input.focus();
+		await expect.poll(() => live().textContent).toBe('Photo 2 of 12');
+		await nextFrames(3);
+		expect(document.activeElement).toBe(input);
+		input.remove();
+	});
+});
+
+describe('design modules resolving late', () => {
+	it('keeps the stage usable and announces once while a slow first design loads', async () => {
+		const { designs: registry, release } = deferredRegistry('deck');
+		const designs = createDesignController({ designs: registry, design: 'deck' });
+		const controller = createGalleryController({ items });
+		mount({ controller, designs, keys: 'stage' });
+		await expect.poll(() => document.querySelector('[data-slideshow-poster] img')?.getAttribute('alt')).toBe('Photo p0');
+		expect(document.querySelectorAll('[aria-live]')).toHaveLength(1);
+		region().focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(() => live().textContent).toBe('Photo 2 of 12');
+		await expect.poll(() => document.querySelector('[data-slideshow-poster] img')?.getAttribute('alt')).toBe('Photo p1');
+		release();
+		await ready('deck');
+		expect(document.querySelector('[data-slideshow-poster]')).toBeNull();
+		expect(document.querySelectorAll('[data-design-layer]')).toHaveLength(1);
+		expect(nameOf(document.querySelector('[data-main]'))).toMatch(/photo 2\b/i);
+	});
+
+	it('a superseded design request never replaces the later one', async () => {
+		let releaseSlow!: () => void;
+		const gate = new Promise<void>((done) => (releaseSlow = done));
+		const registry = { ...PUBLIC_DESIGNS, voronoi: () => gate.then(PUBLIC_DESIGNS.voronoi) } as DesignRegistry<SlideshowDesign>;
+		const designs = createDesignController({ designs: registry, design: 'grid' });
+		mount({ controller: createGalleryController({ items }), designs, keys: 'stage' });
+		await ready('grid');
+		designs.pick('voronoi');
+		designs.pick('deck');
+		await ready('deck');
+		releaseSlow();
+		await wait(300);
+		expect(designs.displayed).toBe('deck');
+		expect([...document.querySelectorAll('[data-design-layer]')].map((el) => el.getAttribute('data-design-layer'))).toEqual(['deck']);
+	});
+});
+
+describe('browsers without view transitions', () => {
+	it('steps, keeps focus and announces through the fallback path', async () => {
+		const original = Object.getOwnPropertyDescriptor(Document.prototype, 'startViewTransition');
+		// @ts-expect-error removing the API to feature-detect its absence
+		delete Document.prototype.startViewTransition;
+		try {
+			expect('startViewTransition' in document).toBe(false);
+			mount({ items, design: 'grid', keys: 'stage' });
+			await ready('grid');
+			document.querySelector<HTMLElement>('[data-main]')!.focus();
+			for (const photo of [2, 3]) {
+				await userEvent.keyboard('{ArrowRight}');
+				await expect.poll(() => live().textContent).toBe(`Photo ${photo} of 12`);
+				expect(lostFocus()).toBe(false);
+			}
+			expect(nameOf(document.querySelector('[data-main]'))).toMatch(/photo 3\b/i);
+		} finally {
+			if (original) Object.defineProperty(Document.prototype, 'startViewTransition', original);
+		}
+	});
+});
