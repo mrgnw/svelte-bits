@@ -1,6 +1,6 @@
 # Using TierBar
 
-For `SpatialImage`, see [Using SpatialImage](spatial-image.md).
+For other components, see [Using SpatialImage](spatial-image.md) and [Using Slideshow](slideshow.md).
 
 ## Props
 

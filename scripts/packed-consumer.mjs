@@ -1,10 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
+import { publint } from 'publint';
+import { formatMessage } from 'publint/utils';
+import ts from 'typescript';
 
 const repo = join(import.meta.dirname, '..');
+const packageName = '@mrgnw/svelte-bits';
 const installed = (name) => JSON.parse(readFileSync(join(repo, 'node_modules', name, 'package.json'), 'utf8')).version;
 
 const toolchains = {
@@ -56,6 +61,10 @@ const ITEMS = `const items: readonly SlideshowItem[] = [
 		{ id: 'a', src: '/a.jpg', width: 300, height: 200, alt: 'A' },
 		{ id: 'b', src: '/b.jpg', width: 200, height: 300 }
 	];`;
+
+const docs = readFileSync(join(repo, 'docs', 'slideshow.md'), 'utf8');
+const examples = [...docs.matchAll(/^```svelte\r?\n([\s\S]*?)^```$/gm)].map((match) => match[1]);
+assert.equal(examples.length, 2, 'expected the plain and shared-controller examples in docs/slideshow.md');
 
 const scenarios = [
 	{
@@ -190,19 +199,37 @@ ${STAGE}
 	},
 	{
 		name: 'container',
-		app: `<script lang="ts">
-	import { Slideshow, type SlideshowItem } from '@mrgnw/svelte-bits/slideshow';
-
-	${ITEMS}
-</script>
-
-${STAGE}
-	<Slideshow {items} keys="stage" />
-</div>
-`,
+		app: examples[0],
 		allowed: /^slideshow\//,
 		required: ['slideshow/Slideshow.svelte', 'slideshow/internal/load-design.js', 'slideshow/GalleryControls.svelte', ...DESIGN_FILES],
 		lazy: DESIGN_FILES
+	},
+	{
+		name: 'shared-example',
+		app: examples[1],
+		allowed: /^slideshow\//,
+		required: ['slideshow/Slideshow.svelte', 'slideshow/DesignControls.svelte', ...DESIGN_FILES],
+		lazy: DESIGN_FILES
+	},
+	{
+		name: 'legacy-entries',
+		app: `<script lang="ts">
+	import { SpatialImage, TierBar, type TierGroup } from '@mrgnw/svelte-bits';
+	import SectionNav, { type Section } from '@mrgnw/svelte-bits/section-nav';
+
+	const groups: TierGroup<never>[] = [];
+	const sections: Section[] = [];
+</script>
+
+<TierBar breakpoints={[640]} {groups}>
+	{#snippet item()}{/snippet}
+	{#snippet trigger()}{/snippet}
+</TierBar>
+<SectionNav {sections}><p>Section contents</p></SectionNav>
+<button onclick={() => console.log(SpatialImage)}>SpatialImage export</button>
+`,
+		allowed: /^(?!slideshow\/)/,
+		required: ['TierBar.svelte', 'SpatialImage.svelte', 'section-nav/SectionNav.svelte']
 	},
 	{
 		name: 'controls',
@@ -248,10 +275,17 @@ ${STAGE}
 	}
 ];
 
-const LAB_ONLY = /Filmstrip|Shards|(^|\/)(lab|experiments)\//;
+const LAB_ONLY = /Filmstrip|ShardsSlideshow|galerina|(^|\/)(lab|experiments|shards)(\/|\.|$)/i;
+const TEST_ONLY = /\.(spec|test|check)\.|(^|\/)(tests|fixtures|captures|routes|__snapshots__)(\/|$)/i;
 
 function run(cmd, args, cwd) {
-	execFileSync(cmd, args, { cwd, stdio: 'inherit' });
+	try {
+		return execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+	} catch (error) {
+		process.stderr.write(error.stdout ?? '');
+		process.stderr.write(error.stderr ?? '');
+		throw error;
+	}
 }
 
 function pack(dir) {
@@ -261,32 +295,71 @@ function pack(dir) {
 	return join(dir, tarball);
 }
 
-function inspectTarball(tarball) {
-	const files = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).trim().split('\n');
-	const leaked = files.filter((file) => /\.(spec|test|check)\.|\/(tests|fixtures|captures|routes)\/|__snapshots__/.test(file));
-	assert.deepEqual(leaked, [], 'tarball contains test, fixture or app files');
-	assert.deepEqual(files.filter((file) => LAB_ONLY.test(file.replace(/^package\//, ''))), [], 'tarball contains Filmstrip, Shards or lab-only files');
-	for (const entry of ['slideshow/index.js', 'slideshow/index.d.ts', 'slideshow/designs/index.js', 'slideshow/designs/index.d.ts']) {
-		assert.ok(files.includes(`package/dist/${entry}`), `tarball lacks dist/${entry}`);
+function inspectGraph(dir, files, entries) {
+	const seen = new Set();
+	const pending = [...entries];
+	while (pending.length > 0) {
+		const file = pending.pop();
+		if (seen.has(file)) continue;
+		assert.ok(files.has(file), `tarball lacks ${file}`);
+		seen.add(file);
+		const source = readFileSync(join(dir, file), 'utf8');
+		const scripts = file.endsWith('.svelte')
+			? [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1])
+			: [source];
+		for (const script of scripts) {
+			const { importedFiles } = ts.preProcessFile(script, true, true);
+			for (const { fileName: specifier } of importedFiles) {
+				if (/^svelte(?:\/|$)/.test(specifier)) continue;
+				assert.ok(specifier.startsWith('.'), `${file}: unexpected import ${specifier}`);
+				const path = posix.join(posix.dirname(file), specifier);
+				const declarations = file.endsWith('.d.ts');
+				const declaration = path.endsWith('.svelte') ? `${path}.d.ts` : path.replace(/\.js$/, '.d.ts');
+				const target = declarations ? declaration : path;
+				assert.ok(files.has(target), `${file} imports missing ${target}`);
+				pending.push(target);
+			}
+		}
 	}
-	const manifest = JSON.parse(execFileSync('tar', ['-xzOf', tarball, 'package/package.json'], { encoding: 'utf8' }));
-	assert.equal(manifest.dependencies, undefined, 'package declares runtime dependencies');
-	assert.equal(manifest.peerDependencies.svelte, '^5.29.0');
+	return seen.size;
 }
 
-function writeConsumer(dir, tarball, toolchain, scenario) {
-	mkdirSync(join(dir, 'src'), { recursive: true });
+async function inspectTarball(tarball) {
+	const files = new Set(run('tar', ['-tzf', tarball], repo).trim().split('\n').map((file) => file.replace(/^package\//, '')));
+	const leaked = [...files].filter((file) => TEST_ONLY.test(file) || LAB_ONLY.test(file));
+	assert.deepEqual(leaked, [], 'tarball contains test, fixture, capture or app files');
+	const blob = readFileSync(tarball);
+	const { pkg, messages } = await publint({
+		pack: { tarball: blob.buffer.slice(blob.byteOffset, blob.byteOffset + blob.byteLength) },
+		strict: true
+	});
+	assert.deepEqual(messages.map((message) => formatMessage(message, pkg)), [], 'publint reported problems in the tarball');
+	assert.deepEqual(Object.keys(pkg.dependencies ?? {}), [], 'package declares runtime dependencies');
+	assert.equal(pkg.peerDependencies.svelte, '^5.29.0');
+
+	const dir = dirname(tarball);
+	run('tar', ['-xzf', tarball, '-C', dir], repo);
+	const entries = Object.values(pkg.exports).flatMap((conditions) => {
+		assert.deepEqual(Object.keys(conditions).sort(), ['svelte', 'types'], 'check new export conditions explicitly');
+		return Object.values(conditions).map((target) => target.replace(/^\.\//, ''));
+	});
+	const reachable = inspectGraph(join(dir, 'package'), files, entries);
+	return { pkg, reachable, count: files.size };
+}
+
+function writeConsumer(dir, tarball, toolchain) {
+	mkdirSync(join(dir, 'src'));
 	const pkg = {
 		name: 'svelte-bits-consumer',
 		private: true,
 		type: 'module',
-		devDependencies: { ...toolchain, '@mrgnw/svelte-bits': `file:${tarball}` }
+		devDependencies: { ...toolchain, [packageName]: `file:${tarball}` }
 	};
 	writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg, null, '\t'));
 	writeFileSync(join(dir, 'index.html'), '<!doctype html><div id="app"></div><script type="module" src="/src/main.ts"></script>');
 	writeFileSync(
 		join(dir, 'vite.config.js'),
-		`import { svelte } from '@sveltejs/vite-plugin-svelte';\nexport default { plugins: [svelte()], build: { sourcemap: true } };\n`
+		`import { svelte } from '@sveltejs/vite-plugin-svelte';\nexport default { plugins: [svelte()], build: { manifest: true, sourcemap: true } };\n`
 	);
 	writeFileSync(
 		join(dir, 'svelte.config.js'),
@@ -307,56 +380,134 @@ function writeConsumer(dir, tarball, toolchain, scenario) {
 			include: ['src']
 		})
 	);
-	writeFileSync(join(dir, 'src', 'main.ts'), `import { mount } from 'svelte';\nimport App from './App.svelte';\nmount(App, { target: document.getElementById('app')! });\n`);
-	writeFileSync(join(dir, 'src', 'App.svelte'), scenario.app);
+	for (const scenario of scenarios) writeFileSync(join(dir, 'src', `${scenario.name}.svelte`), scenario.app);
+}
+
+function checkExports(dir, manifest) {
+	const entries = Object.entries(manifest.exports).map(([subpath, conditions]) => [
+		subpath === '.' ? packageName : `${packageName}${subpath.slice(1)}`,
+		conditions
+	]);
+	const script = `import assert from 'node:assert/strict';
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+
+const entries = ${JSON.stringify(entries)};
+const pkg = realpathSync('node_modules/${packageName}');
+const importer = resolve('src/main.ts');
+for (const [name, conditions] of entries) {
+	const runtime = fileURLToPath(import.meta.resolve(name));
+	assert.equal(realpathSync(runtime), resolve(pkg, conditions.svelte), name + ' svelte resolution');
+	const types = ts.resolveModuleName(name, importer, {
+		module: ts.ModuleKind.ESNext,
+		moduleResolution: ts.ModuleResolutionKind.Bundler,
+		customConditions: ['svelte']
+	}, ts.sys).resolvedModule?.resolvedFileName;
+	assert.ok(types, name + ' types resolution');
+	assert.equal(realpathSync(types), resolve(pkg, conditions.types), name + ' types resolution');
+}
+`;
+	writeFileSync(join(dir, 'resolve-exports.mjs'), script);
+	run(process.execPath, ['--conditions=svelte', 'resolve-exports.mjs'], dir);
 }
 
 function bundledChunks(dir) {
-	const assets = join(dir, 'dist', 'assets');
-	const marker = '@mrgnw/svelte-bits/dist/';
-	const entry = readFileSync(join(dir, 'dist', 'index.html'), 'utf8').match(/assets\/([^"]+\.js)/)?.[1];
-	assert.ok(entry, 'no entry chunk in index.html');
-	return readdirSync(assets)
-		.filter((name) => name.endsWith('.js.map'))
-		.map((file) => {
-			const modules = [];
-			for (const source of JSON.parse(readFileSync(join(assets, file), 'utf8')).sources) {
-				const at = source.lastIndexOf(marker);
-				if (at >= 0) modules.push(source.slice(at + marker.length));
-			}
-			return { entry: file === `${entry}.map`, modules };
+	const dist = join(dir, 'dist');
+	const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'));
+	const entry = manifest['index.html'];
+	assert.ok(entry?.isEntry, 'no entry chunk in Vite manifest');
+
+	const eager = new Set();
+	const pending = ['index.html'];
+	while (pending.length > 0) {
+		const name = pending.pop();
+		if (eager.has(name)) continue;
+		eager.add(name);
+		pending.push(...(manifest[name].imports ?? []));
+	}
+	return Object.entries(manifest)
+		.filter(([, chunk]) => chunk.file.endsWith('.js'))
+		.map(([key, chunk]) => {
+			const file = join(dist, chunk.file);
+			const data = readFileSync(file);
+			const marker = `${packageName}/dist/`;
+			const sources = JSON.parse(readFileSync(`${file}.map`, 'utf8')).sources;
+			const modules = sources.filter((source) => source.includes(marker)).map((source) => source.split(marker).at(-1));
+			return { ...chunk, key, entry: key === 'index.html', eager: eager.has(key), modules, raw: data.length, gzip: gzipSync(data).length };
 		});
 }
 
-function checkScenario(name, tarball, toolchain, scenario) {
-	const dir = mkdtempSync(join(tmpdir(), `svelte-bits-${name}-${scenario.name}-`));
-	writeConsumer(dir, tarball, toolchain, scenario);
-	run('pnpm', ['install', '--ignore-workspace', '--config.strict-peer-dependencies=true', '--config.auto-install-peers=false'], dir);
-	const svelte = JSON.parse(readFileSync(join(dir, 'node_modules', 'svelte', 'package.json'), 'utf8')).version;
-	run('pnpm', ['exec', 'svelte-check', '--tsconfig', './tsconfig.json', '--fail-on-warnings'], dir);
+function checkScenario(dir, scenario) {
+	writeFileSync(join(dir, 'src', 'main.ts'), `import { mount } from 'svelte';\nimport App from './${scenario.name}.svelte';\nmount(App, { target: document.getElementById('app')! });\n`);
 	run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'warn'], dir);
 	const chunks = bundledChunks(dir);
 	const modules = [...new Set(chunks.flatMap((chunk) => chunk.modules))].sort();
-	assert.deepEqual(modules.filter((module) => LAB_ONLY.test(module)), [], `${scenario.name}: bundle reaches Filmstrip, Shards or lab-only modules`);
-	const eager = new Set(chunks.filter((chunk) => chunk.entry).flatMap((chunk) => chunk.modules));
-	if (scenario.lazy) assert.ok(eager.has('slideshow/Slideshow.svelte'), `${scenario.name}: the entry chunk lacks the container`);
-	for (const module of scenario.lazy ?? []) assert.ok(!eager.has(module), `${scenario.name}: ${module} is in the entry chunk, not lazy`);
+	assert.deepEqual(modules.filter((module) => LAB_ONLY.test(module)), [], `${scenario.name}: bundle reaches lab or app-only modules`);
+	const eager = new Set(chunks.filter((chunk) => chunk.eager).flatMap((chunk) => chunk.modules));
+	if (scenario.lazy) assert.ok(eager.has('slideshow/Slideshow.svelte'), `${scenario.name}: initial JS lacks the container`);
+	for (const module of scenario.lazy ?? []) {
+		assert.ok(!eager.has(module), `${scenario.name}: ${module} is in initial JS`);
+		assert.ok(chunks.some((chunk) => chunk.isDynamicEntry && chunk.modules.includes(module)), `${scenario.name}: ${module} has no dynamic entry`);
+	}
 	for (const required of scenario.required) assert.ok(modules.includes(required), `${scenario.name}: bundle lacks ${required}`);
 	const extra = modules.filter((module) => !scenario.allowed.test(module));
 	assert.deepEqual(extra, [], `${scenario.name}: bundle includes modules outside its entry`);
-	rmSync(dir, { recursive: true, force: true });
-	const lazy = scenario.lazy ? `, ${chunks.filter((chunk) => !chunk.entry).length} lazy chunks` : '';
-	console.log(`ok ${name} (svelte ${svelte}) ${scenario.name}: ${modules.length} package modules bundled${lazy}`);
+	const entry = chunks.find((chunk) => chunk.entry);
+	assert.ok(entry, `${scenario.name}: entry chunk has no source map`);
+	return { entry, modules: modules.length, lazy: chunks.filter((chunk) => !chunk.eager) };
 }
 
+function checkServer(dir) {
+	writeFileSync(join(dir, 'src', 'server.ts'), `import { render } from 'svelte/server';
+import App from './container.svelte';
+import assert from 'node:assert/strict';
+
+const { body } = render(App);
+assert.match(body, /aria-roledescription="slideshow"/);
+assert.match(body, /Photo 1 of 2/);
+`);
+	run('pnpm', ['exec', 'vite', 'build', '--ssr', 'src/server.ts', '--outDir', 'server-dist', '--logLevel', 'warn'], dir);
+	run(process.execPath, ['server-dist/server.js'], dir);
+}
+
+const size = (chunk) => `${chunk.raw}/${chunk.gzip}`;
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(toolchains);
-for (const name of names) assert.ok(toolchains[name], `unknown toolchain "${name}"; use ${Object.keys(toolchains).join(' or ')}`);
+for (const name of names) assert.ok(Object.hasOwn(toolchains, name), `unknown toolchain "${name}"; use ${Object.keys(toolchains).join(' or ')}`);
 
 const packDir = mkdtempSync(join(tmpdir(), 'svelte-bits-pack-'));
 try {
 	const tarball = pack(packDir);
-	inspectTarball(tarball);
-	for (const name of names) for (const scenario of scenarios) checkScenario(name, tarball, toolchains[name], scenario);
+	const { pkg, reachable, count } = await inspectTarball(tarball);
+	const commit = run('git', ['rev-parse', '--short', 'HEAD'], repo).trim();
+	console.log(`${pkg.name}@${pkg.version} (${commit}): publint clean; ${count} packed files, ${reachable} reachable entry and private modules`);
+	const results = [];
+	for (const name of names) {
+		const dir = mkdtempSync(join(tmpdir(), `svelte-bits-${name}-`));
+		try {
+			writeConsumer(dir, tarball, toolchains[name]);
+			run('pnpm', ['install', '--ignore-workspace', '--config.strict-peer-dependencies=true', '--config.auto-install-peers=false'], dir);
+			const svelte = JSON.parse(readFileSync(join(dir, 'node_modules', 'svelte', 'package.json'), 'utf8')).version;
+			const version = `${name} ${svelte}`;
+			checkExports(dir, pkg);
+			run('pnpm', ['exec', 'svelte-check', '--tsconfig', './tsconfig.json', '--fail-on-warnings'], dir);
+			for (const scenario of scenarios) {
+				const { entry, modules, lazy } = checkScenario(dir, scenario);
+				results.push([version, scenario.name, 'pass', modules, size(entry), lazy.length]);
+				if (scenario.name === 'container') {
+					console.log(`${version} container chunks (raw/gzip B): ${lazy.map((chunk) => `${chunk.name ?? chunk.file} ${size(chunk)}`).join(', ')}`);
+				}
+			}
+			checkServer(dir);
+			results.push([version, 'exports, types, SSR render', 'pass', '', '', '']);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	}
+	console.log('\n| Svelte | Check | Result | Modules | Entry JS B (raw/gzip) | Lazy chunks |');
+	console.log('|-|-|-|-|-|-|');
+	for (const row of results) console.log(`| ${row.join(' | ')} |`);
 } finally {
 	rmSync(packDir, { recursive: true, force: true });
 }

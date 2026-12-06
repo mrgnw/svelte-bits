@@ -36,7 +36,7 @@ pnpm --dir "$SVELTE_BITS_REPO" prepack
 pnpm add "@mrgnw/svelte-bits@file:$SVELTE_BITS_REPO"
 ```
 
-The package exports TierBar and SpatialImage from `@mrgnw/svelte-bits`, SectionNav from `@mrgnw/svelte-bits/section-nav`, and the slideshow (in progress) from `@mrgnw/svelte-bits/slideshow` (Slideshow, GalleryControls, DesignControls, the controllers and types) and `@mrgnw/svelte-bits/slideshow/designs` (GridSlideshow, DeckSlideshow, VoronoiSlideshow, MotionSlideshow, CoverflowSlideshow, SliversSlideshow, GallerySlideshow); see [Using the slideshow](docs/slideshow.md). There is no `@mrgnw/svelte-bits/tierbar` export. The examples below are complete Svelte components.
+The package requires Svelte `^5.29.0`. Import TierBar and SpatialImage from `@mrgnw/svelte-bits`, SectionNav from `@mrgnw/svelte-bits/section-nav`, and Slideshow and its controls from `@mrgnw/svelte-bits/slideshow`. The seven standalone designs live at `@mrgnw/svelte-bits/slideshow/designs`. The examples below are complete Svelte components.
 
 ## TierBar
 
@@ -204,6 +204,12 @@ pnpm dev --port 5290
 ```sh
 node scripts/record-demos.mjs
 ```
+
+## Slideshow
+
+A photo stage with seven layouts, gallery playback and optional design controls. Use a standalone design for a single layout, or connect the container to gallery and design controllers to share state with your own controls.
+
+[Slideshow documentation](docs/slideshow.md) · [Slideshow demo](https://svelte-bits.xces.workers.dev/slideshow)
 
 ## Contributing and roadmap
 
