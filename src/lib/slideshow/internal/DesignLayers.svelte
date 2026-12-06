@@ -4,6 +4,7 @@
 	import { fade as fadeIn, type TransitionConfig } from 'svelte/transition'
 	import { quintOut } from 'svelte/easing'
 	import { FADE_MS } from './fade.js'
+	import SlideshowImage from './SlideshowImage.svelte'
 	import { designHooks, type DesignController } from '../design-controller.svelte.js'
 	import type { SlideshowDesignProps } from '../types.js'
 
@@ -20,6 +21,9 @@
 	let shown = $derived(controller.displayed)
 	let Active = $derived(hooks.module?.default)
 	let duration = $derived(fade ? (reducedMotion ? FADE_MS : 450) : 0)
+	let poster = $derived(items[Math.min(Math.max(0, index), items.length - 1)])
+
+	const POSTER_HOLD_MS = 150
 
 	let layers: HTMLElement
 
@@ -43,6 +47,10 @@
 		return { delay, duration: delay && 1 }
 	}
 
+	function linger(): TransitionConfig {
+		return { duration: POSTER_HOLD_MS }
+	}
+
 	const preloadRest: Attachment = () => {
 		if ('requestIdleCallback' in window) {
 			const id = requestIdleCallback(() => hooks.preload(), { timeout: 2000 })
@@ -54,6 +62,11 @@
 </script>
 
 <div class="layers" bind:this={layers} {@attach fade ? preloadRest : undefined}>
+	{#if !(shown && Active) && poster}
+		<div class="poster" data-slideshow-poster out:linger>
+			<SlideshowImage item={poster} sizes="100vw" eager priority="high" />
+		</div>
+	{/if}
 	{#if shown && Active}
 		{#key shown}
 			<div
@@ -70,6 +83,11 @@
 
 <style>
 	.layers {
+		position: absolute;
+		inset: 0;
+	}
+
+	.poster {
 		position: absolute;
 		inset: 0;
 	}
