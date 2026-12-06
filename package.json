@@ -67,7 +67,10 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
-		"test:packed": "node scripts/packed-consumer.mjs"
+		"test:packed": "node scripts/packed-consumer.mjs",
+		"test:visual": "vitest run --config vitest.visual.config.ts",
+		"test:visual:update": "VISUAL_UPDATE=1 vitest run --config vitest.visual.config.ts",
+		"test:visual:report": "VISUAL_REPORT=1 vitest run --config vitest.visual.config.ts"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-cloudflare": "^8.0.2",

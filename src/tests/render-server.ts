@@ -23,7 +23,7 @@ const page: Plugin = {
 			}
 			const json = JSON.stringify(props).replace(/</g, '\\u003c');
 			const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>slideshow</title><link rel="icon" href="data:,">
-<style>html,body{margin:0;background:#000}main{padding:16px}</style>${head}</head>
+<style>html,body{margin:0;background:#000}main{padding:56px 16px 16px}</style>${head}</head>
 <body><main id="app">${body}</main>
 <script>
 window.__props = ${json};
