@@ -488,6 +488,43 @@ describe('Stage keys and instances', () => {
 		expect(live(stageOf(0)).textContent).toBe('Photo 2 of 12');
 	});
 
+	it('Escape and other keys reach only the overlay of the stage holding focus or the pointer', async () => {
+		mount({ items, design: 'grid', keys: 'stage', instances: 2 });
+		await ready('grid', stageOf(0));
+		await ready('grid', stageOf(1));
+		const region = (n: number) => stageOf(n).querySelector<HTMLElement>('.slideshow')!;
+		const shown = () => [onScreen(pill(stageOf(0))), onScreen(pill(stageOf(1)))];
+
+		region(1).focus();
+		await userEvent.keyboard('{Shift}');
+		await expect.poll(shown).toEqual([false, true]);
+		region(0).focus();
+		await userEvent.keyboard('{Shift}');
+		await expect.poll(() => onScreen(pill(stageOf(0)))).toBe(true);
+		button('Next photo', stageOf(0)).focus();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => onScreen(pill(stageOf(0)))).toBe(false);
+		await wait(250);
+		expect(shown(), 'Escape in one stage leaves the other overlay up').toEqual([false, true]);
+		expect(toggle(stageOf(1)).getAttribute('aria-expanded')).toBe('true');
+
+		await expect.poll(shown, { timeout: 4000 }).toEqual([false, false]);
+		region(1).focus();
+		await userEvent.keyboard('{Tab}');
+		await expect.poll(() => onScreen(pill(stageOf(1)))).toBe(true);
+		await wait(250);
+		expect(onScreen(pill(stageOf(0))), 'Tab in one stage does not reveal the other').toBe(false);
+
+		(document.activeElement as HTMLElement).blur();
+		await userEvent.hover(region(0), { position: { x: 5, y: 5 } });
+		await userEvent.keyboard('{Shift}');
+		await expect.poll(() => onScreen(pill(stageOf(0)))).toBe(true);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => onScreen(pill(stageOf(0)))).toBe(false);
+		await wait(250);
+		expect(onScreen(pill(stageOf(1))), 'Escape over one stage leaves the other overlay up').toBe(true);
+	});
+
 	it('does not navigate while typing inside a stage', async () => {
 		mount({ items, design: 'grid', keys: 'stage' });
 		await ready('grid');
