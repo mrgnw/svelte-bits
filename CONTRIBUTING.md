@@ -4,7 +4,7 @@ Start with an [open issue](https://github.com/mrgnw/svelte-bits/issues), especia
 
 ## Setup
 
-Use Node.js 22 or newer and pnpm 10, matching CI. Fork the repository, clone your fork, and create a branch for one change.
+Use Node.js 22 or newer and pnpm 10. Fork the repository, clone your fork, and create a branch for one change.
 
 ```sh
 pnpm install --frozen-lockfile

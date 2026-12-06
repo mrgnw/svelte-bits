@@ -2,7 +2,6 @@
 
 Components I've found I reach for often in my Svelte projects
 
-[![CI](https://img.shields.io/github/actions/workflow/status/mrgnw/svelte-bits/ci.yml?branch=main&style=flat)](https://github.com/mrgnw/svelte-bits/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/github/license/mrgnw/svelte-bits?style=flat)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/mrgnw/svelte-bits?style=flat)](https://github.com/mrgnw/svelte-bits/commits/main)
 [![Open issues](https://img.shields.io/github/issues/mrgnw/svelte-bits?style=flat)](https://github.com/mrgnw/svelte-bits/issues)
