@@ -23,8 +23,6 @@
 	let duration = $derived(fade ? (reducedMotion ? FADE_MS : 450) : 0)
 	let poster = $derived(items[Math.min(Math.max(0, index), items.length - 1)])
 
-	const POSTER_HOLD_MS = 150
-
 	let layers: HTMLElement
 
 	async function moveFocusFrom(outgoing: HTMLElement) {
@@ -47,10 +45,6 @@
 		return { delay, duration: delay && 1 }
 	}
 
-	function linger(): TransitionConfig {
-		return { duration: POSTER_HOLD_MS }
-	}
-
 	const preloadRest: Attachment = () => {
 		if ('requestIdleCallback' in window) {
 			const id = requestIdleCallback(() => hooks.preload(), { timeout: 2000 })
@@ -63,7 +57,7 @@
 
 <div class="layers" bind:this={layers} {@attach fade ? preloadRest : undefined}>
 	{#if !(shown && Active) && poster}
-		<div class="poster" data-slideshow-poster out:linger>
+		<div class="poster" data-slideshow-poster>
 			<SlideshowImage item={poster} sizes="100vw" eager priority="high" />
 		</div>
 	{/if}
