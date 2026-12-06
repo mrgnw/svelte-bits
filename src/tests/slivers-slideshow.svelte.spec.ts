@@ -116,6 +116,14 @@ describe('SliversSlideshow standing alone', () => {
 		expect(onselect).toHaveBeenCalledTimes(2);
 	});
 
+	it('moves its tiles with a transition even without a container defining the easing', async () => {
+		mount();
+		await ready();
+		const style = getComputedStyle(mains()[0]);
+		expect(style.transitionProperty).toContain('transform');
+		expect(style.transitionDuration.split(',')[0].trim()).toBe('0.45s');
+	});
+
 	it('does not drift by default', async () => {
 		mount({ seed: 7 });
 		await ready();
