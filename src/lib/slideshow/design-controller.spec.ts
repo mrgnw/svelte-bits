@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDesignController, designHooks } from './design-controller.svelte.js';
 import { createGalleryController, stageHooks } from './gallery-controller.svelte.js';
 import type { DesignLoader, DesignModule, DesignRegistry } from './internal/load-design.js';
@@ -28,6 +28,18 @@ function items(count: number): readonly SlideshowItem[] {
 const SEVEN = ['deck', 'voronoi', 'motion', 'grid', 'coverflow', 'slivers', 'gallery'] as const;
 
 describe('design controller', () => {
+	beforeAll(() => vi.stubGlobal('document', {}));
+	afterAll(() => vi.unstubAllGlobals());
+
+	it('starts no module load when created without a document (server render)', () => {
+		vi.unstubAllGlobals();
+		const loader = vi.fn(() => Promise.resolve(moduleOf('grid')));
+		const c = createDesignController({ designs: { grid: loader, deck: loader }, design: 'grid' });
+		vi.stubGlobal('document', {});
+		expect(loader).not.toHaveBeenCalled();
+		expect([c.design, c.shown, c.displayed, c.loading]).toEqual(['grid', 'grid', undefined, undefined]);
+	});
+
 	it('draws a seeded, repeatable sequence', () => {
 		const draws = (seed: number) => {
 			const c = createDesignController({ designs: registry(SEVEN), shuffle: true, seed });

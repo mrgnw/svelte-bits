@@ -195,7 +195,7 @@ export function createDesignController<D extends string = SlideshowDesign>(optio
 			for (const name of names) if ((weights[name] ?? 0) > 0) loadModule(registry[name]).catch(() => {})
 		},
 	})
-	show(initialDesign)
+	if (typeof document !== 'undefined') show(initialDesign)
 
 	return api
 }
