@@ -36,7 +36,7 @@ function deferredRegistry(slow: SlideshowDesign) {
 }
 
 async function reducedMotion(on: boolean) {
-	await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: on ? 'reduce' : 'no-preference' }] });
+	await cdp().send('Emulation.setEmulatedMedia', { features: on ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [] });
 }
 
 beforeAll(async () => {
