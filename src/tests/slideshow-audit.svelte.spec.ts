@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import {
@@ -12,9 +12,16 @@ import { PUBLIC_DESIGNS } from '#lib/slideshow/internal/load-design.js';
 import SlideshowStage from './SlideshowStage.svelte';
 import CoverflowStage from './CoverflowSliversGalleryStage.svelte';
 import { expectNoAxeViolations } from './axe';
-import { itemsOf, nextFrames, wait } from './slideshow-fixtures';
+import DeckStage from './DeckVoronoiMotionStage.svelte';
+import { itemsOf, mains, nextFrames, numberOf, tiles, wait } from './slideshow-fixtures';
 
 const items = itemsOf(12);
+const DECK_VIEWPORTS = [
+	{ width: 1000, height: 700 },
+	{ width: 1280, height: 720 },
+	{ width: 1440, height: 900 },
+	{ width: 390, height: 844 }
+];
 const mount = (props: Record<string, unknown>) => render(SlideshowStage, props as never);
 const live = () => document.querySelector<HTMLElement>('.slideshow > .shell > p[aria-live]') ?? document.querySelector<HTMLElement>('p[aria-live]')!;
 const pill = () => document.querySelector<HTMLElement>('[data-slideshow-controls]')!;
@@ -143,6 +150,50 @@ describe('focus after commits and design swaps', () => {
 			}
 		});
 	}
+
+	describe.each(DECK_VIEWPORTS)('deck at $width x $height', ({ width, height }) => {
+		const stage = { width, height: height - 100 };
+		const focusedLabel = () => (document.activeElement?.hasAttribute('data-main') ? document.activeElement.getAttribute('aria-label') : null);
+
+		beforeEach(() => page.viewport(width, height));
+		afterAll(() => page.viewport(1000, 700));
+
+		it('holds focus on the new main photo after ArrowRight', async () => {
+			mount({ items, design: 'deck', keys: 'stage', ...stage });
+			await ready('deck');
+			document.querySelector<HTMLElement>('[data-design-layer="deck"] [data-main]')!.focus();
+			await userEvent.keyboard('{ArrowRight}');
+			await expect.poll(() => live().textContent).toBe('Photo 2 of 12');
+			await nextFrames(3);
+			expect(focusedLabel()).toBe('Photo 2, shown');
+		});
+
+		it('holds focus on the new main photo after a click on a pile card', async () => {
+			mount({ items, design: 'deck', keys: 'stage', ...stage });
+			await ready('deck');
+			document.querySelector<HTMLElement>('[data-design-layer="deck"] [data-main]')!.focus();
+			const card = document.querySelector<HTMLElement>('[data-design-layer="deck"] .pile')!;
+			const photo = numberOf(card);
+			card.click();
+			await expect.poll(() => live().textContent).toBe(`Photo ${photo} of 12`);
+			await nextFrames(3);
+			expect(focusedLabel()).toBe(`Photo ${photo}, shown`);
+		});
+
+		it('holds focus on the new main photo after a standalone click', async () => {
+			const rendered = render(DeckStage, { design: 'deck', items, index: 0, onselect: () => {}, ...stage });
+			const select = (index: number) => rendered.rerender({ index });
+			await rendered.rerender({ onselect: select });
+			await expect.poll(() => tiles().length).toBeGreaterThan(1);
+			mains()[0].focus();
+			const card = tiles().find((tile) => !tile.hasAttribute('data-main'))!;
+			const photo = numberOf(card);
+			card.click();
+			await expect.poll(() => mains().map(numberOf)).toEqual([photo]);
+			await nextFrames(3);
+			expect(focusedLabel()).toBe(`Photo ${photo}, shown`);
+		});
+	});
 
 	it('moves focus from the outgoing layer to the incoming main photo when a slow design lands', async () => {
 		const { designs: registry, release } = deferredRegistry('voronoi');
