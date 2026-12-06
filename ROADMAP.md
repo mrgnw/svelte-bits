@@ -13,7 +13,7 @@
 - [ ] Keyboard and a11y tests for SectionNav ([#11](https://github.com/mrgnw/svelte-bits/issues/11))
 - [ ] Storybook or a stories catalog ([#12](https://github.com/mrgnw/svelte-bits/issues/12))
 - [ ] API reference table in docs ([#13](https://github.com/mrgnw/svelte-bits/issues/13))
-- [ ] npm publish workflow ([#14](https://github.com/mrgnw/svelte-bits/issues/14))
+- [ ] Release the package to npm by hand ([#14](https://github.com/mrgnw/svelte-bits/issues/14))
 - [ ] Pick a better project name ([#18](https://github.com/mrgnw/svelte-bits/issues/18))
 - [ ] Slideshow port ([#23](https://github.com/mrgnw/svelte-bits/issues/23))
 	- [x] Seven designs, the container, gallery and design controllers, and both controls.
