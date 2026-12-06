@@ -1,2 +1,5 @@
+export { default as DeckSlideshow } from './DeckSlideshow.svelte'
 export { default as GridSlideshow } from './GridSlideshow.svelte'
+export { default as MotionSlideshow } from './MotionSlideshow.svelte'
+export { default as VoronoiSlideshow } from './VoronoiSlideshow.svelte'
 export type { SlideshowDesignProps, SlideshowItem, SlideshowSource, StageOptions } from '../types.js'
