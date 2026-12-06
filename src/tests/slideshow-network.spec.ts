@@ -44,16 +44,26 @@ const live = (page: Page) => page.locator('p[aria-live]').first().textContent();
 const mainName = (page: Page) => page.locator('[data-design-layer] [data-main]').first().getAttribute('aria-label');
 
 describe('delayed images and design chunks', () => {
-	it('waits for a slow image before committing, then shows it as the one main photo', async () => {
+	it('waits a bounded time for a slow image, commits, then shows the photo when it arrives', async () => {
 		const { page, errors, close } = await open({ view: 'container', items, design: 'grid', width: '800px', height: '480px' }, { '**/fixtures/slideshow/p02.png': 6000 });
 		await page.locator('[data-design-layer="grid"] [data-main]').waitFor();
+		await page.evaluate(() => {
+			const region = document.querySelector('p[aria-live]')!;
+			const times = { pressed: 0, committed: 0 };
+			document.addEventListener('keydown', () => (times.pressed = performance.now()), { capture: true, once: true });
+			new MutationObserver(() => (times.committed ||= performance.now())).observe(region, { subtree: true, childList: true, characterData: true });
+			Object.assign(window, { times });
+		});
 		await page.locator('.slideshow').focus();
 		await page.keyboard.press('ArrowRight');
-		await pause(400);
-		expect(await live(page), 'no commit before the photo decodes').toBe('Photo 1 of 16');
-		await expect.poll(() => live(page), { timeout: 10_000 }).toBe('Photo 2 of 16');
+		await expect.poll(() => live(page), { timeout: 5000 }).toBe('Photo 2 of 16');
+		const { pressed, committed } = await page.evaluate(() => (window as unknown as { times: { pressed: number; committed: number } }).times);
+		expect(committed - pressed, 'the commit waits for the 400 ms decode bound').toBeGreaterThanOrEqual(390);
+		expect(committed - pressed, 'and does not wait for the 6 s image').toBeLessThan(4000);
 		expect(await mainName(page)).toMatch(/photo 2\b/i);
 		expect(await page.locator('[data-design-layer] [data-main]').count()).toBe(1);
+		const photo = page.locator('[data-design-layer] [data-main] img');
+		await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 10_000 }).toBe(true);
 		expect(errors).toEqual([]);
 		await close();
 	}, 30_000);
