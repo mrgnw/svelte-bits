@@ -37,7 +37,7 @@ it('measures same-build noise and galerina parity', async () => {
 		for (const visual of CASES) {
 			const id = caseId(visual, viewport);
 			const page = url({ props: visual.props, ssr: false });
-			const shots = [];
+			const shots: Buffer[] = [];
 			for (let run = 0; run < RUNS; run++) shots.push(await capture(browser, page, viewport, { reveal: visual.reveal }));
 			const noise = await Promise.all(shots.slice(1).map((shot) => compare(browser, shots[0], shot)));
 			const worst = noise.reduce((a, b) => (b.fraction > a.fraction ? b : a));
