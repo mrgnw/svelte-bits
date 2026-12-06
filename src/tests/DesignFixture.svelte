@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Slideshow, type SlideshowDesign, type SlideshowItem } from '#lib/slideshow/index.js';
+	import type { SlideshowDesign, SlideshowItem } from '#lib/slideshow/index.js';
 	import {
 		CoverflowSlideshow,
 		DeckSlideshow,
@@ -26,28 +26,20 @@
 		index = 0,
 		width = '800px',
 		height = '480px',
-		design = 'grid',
-		designPicker = false,
 	}: {
-		view: 'container' | SlideshowDesign;
+		view: SlideshowDesign;
 		items: readonly SlideshowItem[];
 		index?: number;
 		width?: string;
 		height?: string;
-		design?: SlideshowDesign;
-		designPicker?: boolean;
 	} = $props();
 
 	let current = $derived(index);
-	let Design = $derived(view === 'container' ? undefined : DESIGNS[view]);
+	let Design = $derived(DESIGNS[view]);
 </script>
 
 <div class="stage" data-stage style:width style:height>
-	{#if Design}
-		<Design {items} index={current} onselect={(i) => (current = i)} />
-	{:else}
-		<Slideshow {items} {design} {designPicker} keys="stage" />
-	{/if}
+	<Design {items} index={current} onselect={(i) => (current = i)} />
 </div>
 
 <style>
