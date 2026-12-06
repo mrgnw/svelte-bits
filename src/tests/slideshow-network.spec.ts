@@ -45,13 +45,13 @@ const mainName = (page: Page) => page.locator('[data-design-layer] [data-main]')
 
 describe('delayed images and design chunks', () => {
 	it('waits for a slow image before committing, then shows it as the one main photo', async () => {
-		const { page, errors, close } = await open({ view: 'container', items, design: 'grid', width: '800px', height: '480px' }, { '**/fixtures/slideshow/p02.png': 1500 });
+		const { page, errors, close } = await open({ view: 'container', items, design: 'grid', width: '800px', height: '480px' }, { '**/fixtures/slideshow/p02.png': 6000 });
 		await page.locator('[data-design-layer="grid"] [data-main]').waitFor();
 		await page.locator('.slideshow').focus();
 		await page.keyboard.press('ArrowRight');
 		await pause(400);
 		expect(await live(page), 'no commit before the photo decodes').toBe('Photo 1 of 16');
-		await expect.poll(() => live(page), { timeout: 5000 }).toBe('Photo 2 of 16');
+		await expect.poll(() => live(page), { timeout: 10_000 }).toBe('Photo 2 of 16');
 		expect(await mainName(page)).toMatch(/photo 2\b/i);
 		expect(await page.locator('[data-design-layer] [data-main]').count()).toBe(1);
 		expect(errors).toEqual([]);
@@ -59,7 +59,7 @@ describe('delayed images and design chunks', () => {
 	}, 30_000);
 
 	it('lets a later request supersede a slow one; the slow photo never lands', async () => {
-		const { page, errors, close } = await open({ view: 'container', items, design: 'grid' }, { '**/fixtures/slideshow/p02.png': 2500 });
+		const { page, errors, close } = await open({ view: 'container', items, design: 'grid' }, { '**/fixtures/slideshow/p02.png': 6000 });
 		await page.locator('[data-design-layer="grid"] [data-main]').waitFor();
 		await page.evaluate(() => {
 			const seen: string[] = [];
@@ -71,7 +71,7 @@ describe('delayed images and design chunks', () => {
 		await page.keyboard.press('ArrowRight');
 		await page.keyboard.press('ArrowRight');
 		await expect.poll(() => live(page), { timeout: 5000 }).toBe('Photo 3 of 16');
-		await pause(3000);
+		await pause(6500);
 		expect(await live(page)).toBe('Photo 3 of 16');
 		expect(await mainName(page)).toMatch(/photo 3\b/i);
 		expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(['Photo 3 of 16']);

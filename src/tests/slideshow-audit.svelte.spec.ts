@@ -112,7 +112,15 @@ describe('keyboard only', () => {
 		expect(lostFocus()).toBe(false);
 
 		await userEvent.keyboard('{Escape}');
-		await expect.poll(() => onScreen(pill())).toBe(false);
+		const overlay = () => ({
+			shown: onScreen(pill()),
+			expanded: document.querySelector('button[aria-expanded]')?.getAttribute('aria-expanded'),
+			active: nameOf(document.activeElement),
+			inPill: !!document.activeElement?.closest('[data-slideshow-controls]'),
+			hovered: region().matches(':hover'),
+			touch: matchMedia('(hover: none)').matches
+		});
+		await expect.poll(overlay).toMatchObject({ shown: false, expanded: 'false' });
 		region().focus();
 		await userEvent.keyboard(' ');
 		await expect.poll(() => document.querySelector('[aria-label="Pause slideshow"]')).not.toBeNull();
