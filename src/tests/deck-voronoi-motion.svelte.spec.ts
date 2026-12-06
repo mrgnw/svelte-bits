@@ -387,6 +387,14 @@ describe('Moving Grid', () => {
 		return { left: box.left - root.left, right: box.right - root.left, top: box.top - root.top, bottom: box.bottom - root.top };
 	};
 
+	it('declares an eased hover scale standing alone, without the container easing variable', async () => {
+		render(Stage, { design: 'motion', items, index: 0, onselect: vi.fn(), ...wide });
+		await settled('motion');
+		const image = document.querySelector<HTMLElement>('.tile img')!;
+		const timing = getComputedStyle(image).transitionTimingFunction;
+		expect(timing).toBe('ease, cubic-bezier(0.23, 1, 0.32, 1)');
+	});
+
 	it('centres the main photo between two bands that cover the rest of the stage', async () => {
 		render(Stage, { design: 'motion', items, index: portraitMain, onselect: vi.fn(), ...wide });
 		await settled('motion');

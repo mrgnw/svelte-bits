@@ -262,7 +262,7 @@
 		opacity: 0.82;
 		transition:
 			opacity 200ms ease,
-			scale 300ms var(--slideshow-ease);
+			scale 300ms var(--slideshow-ease, cubic-bezier(0.23, 1, 0.32, 1));
 	}
 
 	.tile:focus-visible :global(img) {
