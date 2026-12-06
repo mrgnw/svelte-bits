@@ -63,6 +63,7 @@ describe('axe on the container', () => {
 		await expectNoAxeViolations(region());
 		document.querySelector<HTMLElement>('[data-tile="1"]')!.click();
 		await expect.poll(() => document.querySelector('dialog[open] [data-frame="1"]')).not.toBeNull();
+		await Promise.all(document.getAnimations().map((animation) => animation.finished));
 		await expectNoAxeViolations(document.querySelector('dialog[open]')!);
 		const exposed = [...document.querySelectorAll('[aria-live]')].filter((el) => document.querySelector('dialog[open]')!.contains(el));
 		expect(exposed, 'one live region outside the inert page').toHaveLength(1);
@@ -111,7 +112,7 @@ describe('keyboard only', () => {
 
 		await userEvent.keyboard('{Escape}');
 		const overlay = () => ({
-			shown: onScreen(pill()),
+			shown: pill().classList.contains('visible'),
 			expanded: document.querySelector('button[aria-expanded]')?.getAttribute('aria-expanded'),
 			active: nameOf(document.activeElement),
 			inPill: !!document.activeElement?.closest('[data-slideshow-controls]'),
