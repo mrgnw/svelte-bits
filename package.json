@@ -1,8 +1,8 @@
 {
 	"name": "@mrgnw/svelte-bits",
-	"version": "0.0.1",
+	"version": "0.1.0",
 	"license": "MIT",
-	"description": "Reusable Svelte 5 components: TierBar, a width-tiered collapsing bar, and SectionNav, a scroll-tracking sections sidebar.",
+	"description": "Reusable Svelte 5 components: TierBar, a width-tiered collapsing bar; SectionNav, a scroll-tracking sections sidebar; SpatialImage; and a photo Slideshow with seven designs.",
 	"author": "Morgan Williams",
 	"repository": {
 		"type": "git",
@@ -19,13 +19,18 @@
 		"navigation",
 		"tabs",
 		"sidebar",
-		"container-queries"
+		"container-queries",
+		"slideshow",
+		"gallery"
 	],
 	"files": [
 		"dist",
 		"!dist/**/*.test.*",
 		"!dist/**/*.spec.*"
 	],
+	"publishConfig": {
+		"access": "public"
+	},
 	"type": "module",
 	"sideEffects": [
 		"**/*.css"
@@ -70,7 +75,9 @@
 		"test:packed": "node scripts/packed-consumer.mjs",
 		"test:visual": "vitest run --config vitest.visual.config.ts",
 		"test:visual:update": "VISUAL_UPDATE=1 vitest run --config vitest.visual.config.ts",
-		"test:visual:report": "VISUAL_REPORT=1 vitest run --config vitest.visual.config.ts"
+		"test:visual:report": "VISUAL_REPORT=1 vitest run --config vitest.visual.config.ts",
+		"release": "node scripts/release.mjs",
+		"release:dry": "node scripts/release.mjs --dry-run"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-cloudflare": "^8.0.2",
