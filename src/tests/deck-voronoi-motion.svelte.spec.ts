@@ -195,7 +195,7 @@ describe('reduced motion', () => {
 });
 
 describe('Deck', () => {
-	let captured: { id: ReturnType<typeof setTimeout>; ms: number | undefined }[];
+	let captured: { id: number; ms: number | undefined }[];
 	let cleared: unknown[];
 
 	beforeEach(() => {
@@ -474,7 +474,7 @@ describe('Moving Grid', () => {
 	it('clears its release timer when unmounted', async () => {
 		const realSet = window.setTimeout.bind(window);
 		const realClear = window.clearTimeout.bind(window);
-		const held: ReturnType<typeof setTimeout>[] = [];
+		const held: number[] = [];
 		const cleared: unknown[] = [];
 		vi.spyOn(window, 'setTimeout').mockImplementation(((handler: TimerHandler, ms?: number, ...args: unknown[]) => {
 			const id = realSet(handler, ms, ...args);
