@@ -15,3 +15,9 @@
 - [ ] API reference table in docs ([#13](https://github.com/mrgnw/svelte-bits/issues/13))
 - [ ] npm publish workflow ([#14](https://github.com/mrgnw/svelte-bits/issues/14))
 - [ ] Pick a better project name ([#18](https://github.com/mrgnw/svelte-bits/issues/18))
+- [ ] Slideshow port ([#23](https://github.com/mrgnw/svelte-bits/issues/23))
+	- [x] Seven designs, the container, gallery and design controllers, and both controls.
+	- [x] Usage docs, demo and packed consumer checks ([#34](https://github.com/mrgnw/svelte-bits/issues/34), [#35](https://github.com/mrgnw/svelte-bits/issues/35), S4b).
+	- [ ] Visual regression and audits ([#32](https://github.com/mrgnw/svelte-bits/issues/32), [#33](https://github.com/mrgnw/svelte-bits/issues/33), S4a).
+	- [ ] Publish to npm ([#14](https://github.com/mrgnw/svelte-bits/issues/14)).
+	- [ ] Adopt the packed library in Galerina ([galerina#92](https://github.com/mrgnw/galerina/issues/92)).
