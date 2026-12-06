@@ -1,7 +1,6 @@
 import { createServer, type Plugin, type ViteDevServer } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
-const FIXTURE = '/src/tests/RenderFixture.svelte';
 
 export interface RenderPage {
 	props: Record<string, unknown>;
@@ -15,10 +14,11 @@ const page: Plugin = {
 			const query = new URL(req.url ?? '', 'http://localhost').searchParams;
 			const props = JSON.parse(Buffer.from(query.get('p') ?? '', 'base64url').toString('utf-8'));
 			const ssr = query.get('ssr') === '1';
+			const fixture = `/src/tests/${props.view === 'container' ? 'Container' : 'Design'}Fixture.svelte`;
 			let head = '';
 			let body = '';
 			if (ssr) {
-				const [{ render }, { default: Fixture }] = await Promise.all([dev.ssrLoadModule('svelte/server'), dev.ssrLoadModule(FIXTURE)]);
+				const [{ render }, { default: Fixture }] = await Promise.all([dev.ssrLoadModule('svelte/server'), dev.ssrLoadModule(fixture)]);
 				({ head, body } = render(Fixture, { props }));
 			}
 			const json = JSON.stringify(props).replace(/</g, '\\u003c');
@@ -33,7 +33,7 @@ new MutationObserver((records) => {
 	for (const live of touched) window.__announced.push(live.textContent);
 }).observe(document.getElementById('app'), { subtree: true, childList: true, characterData: true });
 </script>
-<script type="module">import { ${ssr ? 'hydrate' : 'mount'} as start } from 'svelte'; import Fixture from '${FIXTURE}'; start(Fixture, { target: document.getElementById('app'), props: window.__props }); window.__started = true;</script>
+<script type="module">import { ${ssr ? 'hydrate' : 'mount'} as start } from 'svelte'; import Fixture from '${fixture}'; start(Fixture, { target: document.getElementById('app'), props: window.__props }); window.__started = true;</script>
 </body></html>`;
 			res.setHeader('content-type', 'text/html');
 			res.end(await dev.transformIndexHtml(req.originalUrl ?? '/render', html));
