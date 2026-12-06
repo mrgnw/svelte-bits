@@ -24,8 +24,7 @@ const toolchains = {
 	}
 };
 
-const GRID_MODULES =
-	/^slideshow\/(types\.js|designs\/(index\.js|GridSlideshow\.svelte|grid-layout\.js)|internal\/(SlideshowImage\.svelte|(geometry|image|items|layout|photo|ring)\.js))$/;
+const STAGE = `<div style="position: relative; height: 400px">`;
 
 const designModules = (files, internals = []) =>
 	new RegExp(
@@ -72,11 +71,11 @@ const scenarios = [
 	void props;
 </script>
 
-<div style="position: relative; height: 400px">
+${STAGE}
 	<GridSlideshow {items} {index} onselect={(i) => (index = i)} {...stage} />
 </div>
 `,
-		allowed: GRID_MODULES,
+		allowed: designModules(['GridSlideshow\\.svelte', 'grid-layout\\.js']),
 		required: ['slideshow/designs/GridSlideshow.svelte', 'slideshow/designs/grid-layout.js']
 	},
 	{
@@ -96,6 +95,71 @@ const scenarios = [
 		app: appFor('MotionSlideshow'),
 		allowed: designModules(['MotionSlideshow\\.svelte', 'motion-layout\\.js']),
 		required: ['slideshow/designs/MotionSlideshow.svelte', 'slideshow/designs/motion-layout.js']
+	},
+	{
+		name: 'coverflow',
+		app: `<script lang="ts">
+	import { CoverflowSlideshow } from '@mrgnw/svelte-bits/slideshow/designs';
+	import type { SlideshowItem } from '@mrgnw/svelte-bits/slideshow';
+
+	const items: readonly SlideshowItem[] = [
+		{ id: 'a', src: '/a.jpg', width: 300, height: 200, alt: 'A' },
+		{ id: 'b', src: '/b.jpg', width: 200, height: 300 }
+	];
+	let index = $state(0);
+</script>
+
+${STAGE}
+	<CoverflowSlideshow {items} {index} onselect={(i) => (index = i)} reducedMotion={false} />
+</div>
+`,
+		allowed: designModules(['CoverflowSlideshow\\.svelte', 'coverflow-glide\\.js']),
+		required: ['slideshow/designs/CoverflowSlideshow.svelte', 'slideshow/designs/coverflow-glide.js']
+	},
+	{
+		name: 'slivers',
+		app: `<script lang="ts">
+	import { SliversSlideshow, type Drift, type ShardTransition } from '@mrgnw/svelte-bits/slideshow/designs';
+	import type { SlideshowItem } from '@mrgnw/svelte-bits/slideshow';
+
+	const items: readonly SlideshowItem[] = [
+		{ id: 'a', src: '/a.jpg', width: 300, height: 200, alt: 'A' },
+		{ id: 'b', src: '/b.jpg', width: 200, height: 300 }
+	];
+	let index = $state(0);
+	const drift: Drift = 'random';
+	const transition: ShardTransition = 'shards';
+	// @ts-expect-error drift is off, sync or random
+	const wrongDrift: Drift = 'wobble';
+	void wrongDrift;
+</script>
+
+${STAGE}
+	<SliversSlideshow {items} {index} onselect={(i) => (index = i)} {drift} {transition} seed={7} />
+</div>
+`,
+		allowed: designModules(['SliversSlideshow\\.svelte', 'ShardSwap\\.svelte', 'slivers-layout\\.js', 'slivers-geometry\\.js', 'slivers-drift\\.js', 'shards-geometry\\.js'], ['fade']),
+		required: ['slideshow/designs/SliversSlideshow.svelte', 'slideshow/designs/ShardSwap.svelte', 'slideshow/designs/slivers-layout.js', 'slideshow/designs/shards-geometry.js']
+	},
+	{
+		name: 'gallery',
+		app: `<script lang="ts">
+	import { GallerySlideshow } from '@mrgnw/svelte-bits/slideshow/designs';
+	import type { SlideshowItem } from '@mrgnw/svelte-bits/slideshow';
+
+	const items: readonly SlideshowItem[] = [
+		{ id: 'a', src: '/a.jpg', width: 300, height: 200, alt: 'A' },
+		{ id: 'b', src: '/b.jpg', width: 200, height: 300 }
+	];
+	let index = $state(0);
+</script>
+
+${STAGE}
+	<GallerySlideshow {items} {index} onselect={(i) => (index = i)} />
+</div>
+`,
+		allowed: designModules(['GallerySlideshow\\.svelte', 'gallery-layout\\.js', 'gallery-motion\\.js'], ['fade', 'swipe']),
+		required: ['slideshow/designs/GallerySlideshow.svelte', 'slideshow/designs/gallery-layout.js', 'slideshow/designs/gallery-motion.js']
 	}
 ];
 
