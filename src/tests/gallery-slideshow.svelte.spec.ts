@@ -303,6 +303,7 @@ describe('GallerySlideshow standing alone', () => {
 		await ready();
 		await expectNoAxeViolations();
 		await openAt(2);
+		await Promise.all(document.getAnimations().map((animation) => animation.finished));
 		await expectNoAxeViolations();
 	});
 });
