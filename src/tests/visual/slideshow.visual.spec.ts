@@ -15,7 +15,7 @@ let browser: Browser;
 
 beforeAll(async () => {
 	({ server, url } = await startRenderServer());
-	browser = await chromium.launch();
+	browser = await chromium.launch({ channel: 'chromium' });
 	mkdirSync(BASELINES, { recursive: true });
 }, 60_000);
 
