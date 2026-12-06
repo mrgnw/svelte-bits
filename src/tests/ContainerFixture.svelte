@@ -7,16 +7,18 @@
 		height = '480px',
 		design = 'grid',
 		designPicker = false,
+		fixed = false,
 	}: {
 		items: readonly SlideshowItem[];
 		width?: string;
 		height?: string;
 		design?: SlideshowDesign;
 		designPicker?: boolean;
+		fixed?: boolean;
 	} = $props();
 </script>
 
-<div class="stage" data-stage style:width style:height>
+<div class={['stage', fixed && 'fixed']} data-stage style:width style:height>
 	<Slideshow {items} {design} {designPicker} keys="stage" />
 </div>
 
@@ -25,5 +27,10 @@
 		position: relative;
 		overflow: clip;
 		background: #0a0a0a;
+	}
+
+	.fixed {
+		position: fixed;
+		inset: 0;
 	}
 </style>

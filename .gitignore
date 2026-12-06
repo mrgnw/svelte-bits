@@ -30,3 +30,6 @@ vite.config.ts.timestamp-*
 # Local screenshots and recording frames
 /captures/
 __pycache__/
+
+# Visual regression failures
+/test-results/
