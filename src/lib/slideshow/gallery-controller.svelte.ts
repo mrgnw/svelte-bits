@@ -1,4 +1,4 @@
-import { assertUniqueIds } from './internal/items.js'
+import { checkUniqueIds } from './internal/items.js'
 import { clampIndex, wrap } from './internal/ring.js'
 import { mulberry32 } from './internal/shuffle.js'
 import type { SlideshowItem } from './types.js'
@@ -80,7 +80,7 @@ function randomSeed(): number {
 
 export function createGalleryController(options: GalleryControllerOptions = {}): GalleryController {
 	const initialItems = options.items ?? []
-	if (import.meta.env?.DEV) assertUniqueIds(initialItems)
+	checkUniqueIds(initialItems)
 	const initialInterval = options.interval ?? DEFAULT_INTERVAL_MS
 	assertInterval(initialInterval)
 
@@ -181,7 +181,7 @@ export function createGalleryController(options: GalleryControllerOptions = {}):
 		},
 		set items(next) {
 			if (next === items) return
-			if (import.meta.env?.DEV) assertUniqueIds(next)
+			checkUniqueIds(next)
 			invalidate()
 			items = next
 			order = seed === undefined ? identity(next.length) : shuffledOrder(next.length, seed)

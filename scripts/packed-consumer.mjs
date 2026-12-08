@@ -310,7 +310,7 @@ function inspectGraph(dir, files, entries) {
 		for (const script of scripts) {
 			const { importedFiles } = ts.preProcessFile(script, true, true);
 			for (const { fileName: specifier } of importedFiles) {
-				if (/^svelte(?:\/|$)/.test(specifier)) continue;
+				if (/^svelte(?:\/|$)/.test(specifier) || specifier === 'esm-env') continue;
 				assert.ok(specifier.startsWith('.'), `${file}: unexpected import ${specifier}`);
 				const path = posix.join(posix.dirname(file), specifier);
 				const declarations = file.endsWith('.d.ts');
@@ -334,7 +334,7 @@ async function inspectTarball(tarball) {
 		strict: true
 	});
 	assert.deepEqual(messages.map((message) => formatMessage(message, pkg)), [], 'publint reported problems in the tarball');
-	assert.deepEqual(Object.keys(pkg.dependencies ?? {}), [], 'package declares runtime dependencies');
+	assert.deepEqual(Object.keys(pkg.dependencies ?? {}), ['esm-env'], 'esm-env must be the only runtime dependency');
 	assert.equal(pkg.peerDependencies.svelte, '^5.29.0');
 
 	const dir = dirname(tarball);
@@ -439,9 +439,17 @@ function bundledChunks(dir) {
 		});
 }
 
+const DUPLICATE_ID_GUARD = 'duplicate item id';
+
+function bundleText(dir) {
+	const assets = join(dir, 'dist', 'assets');
+	return readdirSync(assets).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(assets, file), 'utf8')).join('\n');
+}
+
 function checkScenario(dir, scenario) {
 	writeFileSync(join(dir, 'src', 'main.ts'), `import { mount } from 'svelte';\nimport App from './${scenario.name}.svelte';\nmount(App, { target: document.getElementById('app')! });\n`);
 	run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'warn'], dir);
+	assert.ok(!bundleText(dir).includes(DUPLICATE_ID_GUARD), `${scenario.name}: production bundle keeps the duplicate-id check`);
 	const chunks = bundledChunks(dir);
 	const modules = [...new Set(chunks.flatMap((chunk) => chunk.modules))].sort();
 	assert.deepEqual(modules.filter((module) => LAB_ONLY.test(module)), [], `${scenario.name}: bundle reaches lab or app-only modules`);
@@ -470,6 +478,17 @@ assert.match(body, /Photo 1 of 2/);
 `);
 	run('pnpm', ['exec', 'vite', 'build', '--ssr', 'src/server.ts', '--outDir', 'server-dist', '--logLevel', 'warn'], dir);
 	run(process.execPath, ['server-dist/server.js'], dir);
+}
+
+function checkDevGuard(dir) {
+	const scenario = scenarios.find(({ name }) => name === 'controls');
+	writeFileSync(join(dir, 'src', 'main.ts'), `import { mount } from 'svelte';\nimport App from './${scenario.name}.svelte';\nmount(App, { target: document.getElementById('app')! });\n`);
+	execFileSync('pnpm', ['exec', 'vite', 'build', '--mode', 'development', '--logLevel', 'warn'], {
+		cwd: dir,
+		env: { ...process.env, NODE_ENV: 'development' },
+		stdio: 'inherit'
+	});
+	assert.ok(bundleText(dir).includes(DUPLICATE_ID_GUARD), 'development bundle lacks the duplicate-id check');
 }
 
 const size = (chunk) => `${chunk.raw}/${chunk.gzip}`;
@@ -501,6 +520,8 @@ try {
 			}
 			checkServer(dir);
 			results.push([version, 'exports, types, SSR render', 'pass', '', '', '']);
+			checkDevGuard(dir);
+			results.push([version, 'duplicate-id check: absent in production, present in development', 'pass', '', '', '']);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}

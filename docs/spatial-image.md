@@ -2,7 +2,7 @@
 
 `SpatialImage` shows a photo that shifts with the viewer's tilt, using a depth map. Near parts move more than far parts. On visionOS it can also open a stereo HEIC in fullscreen. Without a `depth` map it is a plain image.
 
-It takes no runtime dependencies. Install the package as described in the [README](../README.md#install), then import it:
+It takes no runtime dependencies of its own. Install the package as described in the [README](../README.md#install), then import it:
 
 ```ts
 import { SpatialImage } from '@mrgnw/svelte-bits';
