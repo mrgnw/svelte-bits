@@ -105,5 +105,8 @@
 	},
 	"browserslist": [
 		"baseline widely available"
-	]
+	],
+	"dependencies": {
+		"esm-env": "^1.2.2"
+	}
 }

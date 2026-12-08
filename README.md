@@ -12,7 +12,7 @@ Components I've found I reach for often in my Svelte projects
 
 **[Open the live demo](https://svelte-bits.xces.workers.dev/)** · [Watch in full resolution (MP4)](docs/media/hero.mp4) · [Install](#install) · [Docs](docs/usage.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-No runtime dependencies. TypeScript types included. Minimal, overridable styles; TierBar renders your links and buttons through Svelte snippets.
+One tiny runtime dependency (`esm-env`, for the development flag). TypeScript types included. Minimal, overridable styles; TierBar renders your links and buttons through Svelte snippets.
 
 > [!NOTE]
 > This project was built with heavy LLM assistance and should be considered proof-of-concept. Contributions are welcome, but I can't guarantee the accuracy of the code or that I will continue to maintain it. If there are any mistakes in attribution or anything else, please let me know.

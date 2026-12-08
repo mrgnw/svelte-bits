@@ -39,7 +39,7 @@ Each path declares a `types` entry for TypeScript and a `svelte` entry for a Sve
 | `placeholder` | optional `string` | CSS background-image value displayed while the image loads. |
 | `focus` | optional `readonly [number, number]` | The crop focus in percent, default `[50, 50]`. Each coordinate is clamped to 0–100 where used. |
 
-A duplicate ID throws with the ID in the message at list ingestion and when rendering a direct design in development. The guard reads `import.meta.env?.DEV`. Vite sets this in development and Vitest testing. Production and bundlers without that flag skip the check, so ensure IDs are unique at the source.
+A duplicate ID throws with the ID in the message at list ingestion and when rendering a direct design, in development only. The guard reads `DEV` from [`esm-env`](https://github.com/benmccann/esm-env), the flag Svelte itself uses. Bundlers resolve it through the `development` and `production` export conditions: Vite sets `development` for `vite dev` and `production` for `vite build`, so the check and its error string are removed from production bundles. Without a bundler (plain Node, SSR run directly), `DEV` is true when `NODE_ENV` is set to anything except `production`, and false when it is unset. Vitest sets `NODE_ENV=test`, so tests throw. Production builds skip the check, so ensure IDs are unique at the source.
 
 ## Container
 
