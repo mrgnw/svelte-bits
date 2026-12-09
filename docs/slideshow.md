@@ -169,8 +169,8 @@ Use `items` to let the stage own playback and selection. The example uses the de
 	import { Slideshow, type SlideshowItem } from '@mrgnw/svelte-bits/slideshow';
 
 	const items: readonly SlideshowItem[] = [
-		{ id: 'dune', src: '/slideshow/dune.webp', width: 1600, height: 1067, alt: 'Layered gold dunes' },
-		{ id: 'tide', src: '/slideshow/tide.webp', width: 1600, height: 1067, alt: 'Blue coastal bands' }
+		{ id: 'glacier', src: '/slideshow/glacier.webp', width: 1600, height: 1429, alt: 'A snow-covered peak above a glacier' },
+		{ id: 'palms', src: '/slideshow/palms.webp', width: 1600, height: 1000, alt: 'Palm trees against a sunset sky' }
 	];
 </script>
 
@@ -201,13 +201,13 @@ Share the gallery controller with custom UI and supply a design controller for l
 	} from '@mrgnw/svelte-bits/slideshow';
 
 	const items: readonly SlideshowItem[] = [
-		{ id: 'dune', src: '/slideshow/dune.webp', width: 1600, height: 1067, alt: 'Layered gold dunes' },
-		{ id: 'tide', src: '/slideshow/tide.webp', width: 1600, height: 1067, alt: 'Blue coastal bands' }
+		{ id: 'glacier', src: '/slideshow/glacier.webp', width: 1600, height: 1429, alt: 'A snow-covered peak above a glacier' },
+		{ id: 'palms', src: '/slideshow/palms.webp', width: 1600, height: 1000, alt: 'Palm trees against a sunset sky' }
 	];
 	const gallery = createGalleryController({ items, interval: 5000 });
 	const designs = createDesignController({ design: 'grid' });
 	const labels: SlideshowLabels = {
-		region: 'Coastal studies',
+		region: 'Travel photos',
 		designs: { picker: 'Photo layout' }
 	};
 </script>
