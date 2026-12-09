@@ -74,9 +74,9 @@
 		<section>
 			<h3 id="install">Install</h3>
 			<p>
-				SectionNav ships in this package under its own entry point. The package is not on npm yet; clone it, build it,
-				and add it by path as the <a href="https://github.com/mrgnw/svelte-bits#install">README</a> shows. Then
-				import it:
+				SectionNav ships in this package under its own entry point. Install the package with
+				<code>pnpm add @mrgnw/svelte-bits</code>, as the <a href="https://github.com/mrgnw/svelte-bits#install">README</a>
+				shows. Then import it:
 			</p>
 			<pre class="plain"><code>import SectionNav from '@mrgnw/svelte-bits/section-nav';</code></pre>
 		</section>

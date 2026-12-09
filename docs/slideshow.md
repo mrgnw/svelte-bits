@@ -4,7 +4,7 @@ Slideshow shows an ordered set of photos in seven interchangeable designs. The c
 
 ## Install and import
 
-[Build and install the package from a local checkout](../README.md#install). The package is currently a preview, with registry publishing tracked in [#14](https://github.com/mrgnw/svelte-bits/issues/14). Svelte `^5.29.0` is required because the slideshow uses [attachments](https://svelte.dev/docs/svelte/@attach), introduced in 5.29.
+[Install the package from npm](../README.md#install). Svelte `^5.29.0` is required because the slideshow uses [attachments](https://svelte.dev/docs/svelte/@attach), introduced in 5.29.
 
 ```ts
 import { TierBar } from '@mrgnw/svelte-bits';
@@ -12,7 +12,7 @@ import { Slideshow } from '@mrgnw/svelte-bits/slideshow';
 import { DeckSlideshow } from '@mrgnw/svelte-bits/slideshow/designs';
 ```
 
-The root and slideshow subpaths have separate entry points. SectionNav also keeps its existing dedicated entry point. Version 0.0.1 is a preview and the API can change before a stable release. Use the documented exports and pin the checkout or tarball version.
+The root and slideshow subpaths have separate entry points. SectionNav also keeps its existing dedicated entry point. Versions `0.x` on npm are a preview and the API can change before a stable release. Use the documented exports and pin the version.
 
 ### Exports
 
