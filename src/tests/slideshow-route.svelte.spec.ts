@@ -73,7 +73,7 @@ describe('/slideshow', () => {
 
 		document.querySelector<HTMLElement>('[aria-roledescription="slideshow"]')!.focus();
 		await userEvent.keyboard('{ArrowRight}');
-		await expect.poll(() => readout('photo')).toBe('2 of 6');
+		await expect.poll(() => readout('photo')).toBe('2 of 8');
 		expect(readout('order')).toBe('original');
 	});
 
