@@ -2,7 +2,6 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import './code.css';
-	import { PHOTOS } from './examples/photos';
 
 	let { children } = $props();
 	let menu: HTMLElement;
@@ -10,7 +9,6 @@
 
 	afterNavigate(() => menu.hidePopover());
 
-	const bleed = $derived(page.url.pathname.startsWith('/spatial-image'));
 	const compact = $derived(page.url.pathname.startsWith('/section-nav'));
 
 	function current(href: string) {
@@ -20,7 +18,7 @@
 	}
 </script>
 
-<div class="shell" data-bleed={bleed || undefined} data-compact={compact || undefined}>
+<div class="shell" data-compact={compact || undefined}>
 	<nav class="sidebar" aria-label="Components">
 		<a class="home" href="/" aria-current={current('/')}>svelte-bits</a>
 		<button type="button" class="menu-button" popovertarget="site-menu" aria-expanded={open}>Menu</button>
@@ -28,18 +26,6 @@
 			<li><a href="/tier-bar" aria-current={current('/tier-bar')}>TierBar</a></li>
 			<li><a href="/section-nav" aria-current={current('/section-nav')}>SectionNav</a></li>
 			<li><a href="/slideshow" aria-current={current('/slideshow')}>Slideshow</a></li>
-			<li>
-				<a href="/spatial-image" aria-current={current('/spatial-image')}>SpatialImage</a>
-				<ul>
-					{#each PHOTOS as photo (photo.slug)}
-						<li>
-							<a href="/spatial-image/{photo.slug}" aria-current={current(`/spatial-image/${photo.slug}`)}>
-								{photo.name}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</li>
 		</ul>
 	</nav>
 
@@ -249,51 +235,6 @@
 	.menu-button:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
-	}
-
-	[data-bleed] {
-		padding-inline: 0;
-	}
-
-	[data-bleed] main {
-		display: block;
-		max-width: none;
-		padding: 0;
-	}
-
-	@media (width < 56rem) {
-		[data-bleed] .sidebar {
-			position: fixed;
-			inset: 0 0 auto 0;
-			padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0
-				max(0.75rem, env(safe-area-inset-left));
-			border: 0;
-			background: none;
-			pointer-events: none;
-		}
-
-		[data-bleed] .sidebar > * {
-			pointer-events: auto;
-		}
-
-		[data-bleed] .home {
-			display: flex;
-			align-items: center;
-			min-block-size: 2.75rem;
-			padding: 0 1rem;
-			border: 1px solid var(--line);
-			border-radius: 999px;
-			background: color-mix(in srgb, var(--surface) 90%, transparent);
-			backdrop-filter: blur(8px);
-			box-shadow: var(--shadow);
-			font-size: 1rem;
-		}
-
-		[data-bleed] .menu-button {
-			background: color-mix(in srgb, var(--surface) 90%, transparent);
-			backdrop-filter: blur(8px);
-			box-shadow: var(--shadow);
-		}
 	}
 
 	main {

@@ -1,6 +1,6 @@
 <svelte:head>
 	<title>svelte-bits</title>
-	<meta name="description" content="Reusable Svelte 5 components: TierBar, SectionNav, Slideshow and SpatialImage." />
+	<meta name="description" content="Reusable Svelte 5 components: TierBar, SectionNav and Slideshow." />
 </svelte:head>
 
 <header class="hero">
@@ -21,10 +21,6 @@
 	<li>
 		<a href="/slideshow">Slideshow</a>
 		<p>A photo slideshow with seven designs, a gallery controller and a design controller.</p>
-	</li>
-	<li>
-		<a href="/spatial-image">SpatialImage</a>
-		<p>A photo and its depth map as a box you look into, with mouse, touch, tilt and scroll.</p>
 	</li>
 </ul>
 

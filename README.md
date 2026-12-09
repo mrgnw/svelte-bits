@@ -182,7 +182,7 @@ pnpm dev
 
 - [TierBar navigation and editor toolbar](http://localhost:5262/tier-bar): resize either demo with its width slider and inspect its live tier readout.
 - [SectionNav](http://localhost:5262/section-nav): scroll, follow links, and narrow the browser below 64rem to try the mobile bar.
-- [SpatialImage](http://localhost:5262/spatial-image): nine demo photos; tilt the device, move the pointer, or open the settings for strength, focus, and scroll.
+- [Slideshow](https://svelte-bits.xces.workers.dev/slideshow): every design on its own page, the design selector, the gallery controls and the full container. SpatialImage has no demo page while it is a work in progress.
 
 The README loops and social preview in `docs/media` come from `scripts/record-demos.mjs`, which drives these demo routes with Playwright and encodes with ffmpeg:
 

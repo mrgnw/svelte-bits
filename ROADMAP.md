@@ -21,3 +21,4 @@
 	- [ ] Visual regression and audits ([#32](https://github.com/mrgnw/svelte-bits/issues/32), [#33](https://github.com/mrgnw/svelte-bits/issues/33), S4a).
 	- [x] Publish to npm ([#14](https://github.com/mrgnw/svelte-bits/issues/14)).
 	- [ ] Adopt the packed library in Galerina ([galerina#92](https://github.com/mrgnw/galerina/issues/92)).
+- [ ] SpatialImage demo: off the site while the feature is a work in progress. It returns when SpatialImage is finished; the last commit with the demo routes and photos is `e25bd65`.
