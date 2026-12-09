@@ -14,17 +14,10 @@ One Svelte component, built two ways: a normal Svelte component for SvelteKit si
 
 ## SvelteKit
 
-The package is not on npm yet. Clone the repository, build it, and add it by path (see the [root README](../../README.md#install)):
+Install the package from npm (see the [root README](../../README.md#install)):
 
 ```sh
-REPO=$HOME/src/svelte-bits
-```
-
-```sh
-git clone https://github.com/mrgnw/svelte-bits.git "$REPO"
-pnpm --dir "$REPO" install
-pnpm --dir "$REPO" build
-pnpm add "@mrgnw/svelte-bits@file:$REPO"
+pnpm add @mrgnw/svelte-bits
 ```
 
 Pass the sections when you know them, so the nav is in the server-rendered HTML:

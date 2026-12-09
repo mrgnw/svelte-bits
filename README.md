@@ -19,24 +19,13 @@ One tiny runtime dependency (`esm-env`, for the development flag). TypeScript ty
 
 ## Install
 
-This project is not published to npm yet. It is named `@mrgnw/svelte-bits` because the unscoped npm name `svelte-bits` belongs to a different project. Build this repository from GitHub, then add the local package to your Svelte 5 app.
-
-Set the checkout location:
-
 ```sh
-SVELTE_BITS_REPO=$HOME/src/svelte-bits
+pnpm add @mrgnw/svelte-bits
 ```
 
-Run these from your app directory:
+The unscoped npm name `svelte-bits` belongs to a different project, so this one is `@mrgnw/svelte-bits`. Versions `0.x` are a preview: the API can change in a minor release, so pin the version.
 
-```sh
-git clone https://github.com/mrgnw/svelte-bits.git "$SVELTE_BITS_REPO"
-pnpm --dir "$SVELTE_BITS_REPO" install --frozen-lockfile
-pnpm --dir "$SVELTE_BITS_REPO" prepack
-pnpm add "@mrgnw/svelte-bits@file:$SVELTE_BITS_REPO"
-```
-
-The package requires Svelte `^5.29.0`. Import TierBar and SpatialImage from `@mrgnw/svelte-bits`, SectionNav from `@mrgnw/svelte-bits/section-nav`, and Slideshow and its controls from `@mrgnw/svelte-bits/slideshow`. The seven standalone designs live at `@mrgnw/svelte-bits/slideshow/designs`. The examples below are complete Svelte components.
+The package has a peer dependency on Svelte `^5.29.0`. See [docs/usage.md](docs/usage.md). Import TierBar and SpatialImage from `@mrgnw/svelte-bits`, SectionNav from `@mrgnw/svelte-bits/section-nav`, and Slideshow and its controls from `@mrgnw/svelte-bits/slideshow`. The seven standalone designs live at `@mrgnw/svelte-bits/slideshow/designs`. The examples below are complete Svelte components.
 
 ## TierBar
 

@@ -70,18 +70,18 @@ The browser project (`pnpm test` runs it in headless Chromium) is run locally be
 
 ## After the first release (0.1.0)
 
-- [ ] `npm view @mrgnw/svelte-bits version` prints `0.1.0`.
-- [ ] Push the tag: `git push origin v0.1.0`.
-- [ ] README: replace the "This project is not published to npm yet..." paragraph and the clone-and-`prepack` steps under `## Install` with:
+- [x] `npm view @mrgnw/svelte-bits version` prints `0.1.0`.
+- [x] Push the tag: `git push origin v0.1.0`.
+- [x] README: replace the "This project is not published to npm yet..." paragraph and the clone-and-`prepack` steps under `## Install` with:
 
   ```sh
   pnpm add @mrgnw/svelte-bits
   ```
 
   and keep a line that links [docs/usage.md](usage.md) and names the subpath imports `@mrgnw/svelte-bits/section-nav`, `@mrgnw/svelte-bits/slideshow` and `@mrgnw/svelte-bits/slideshow/designs`. The README's demo Install section (`id: 'install'` in its code sample) is unrelated.
-- [ ] `docs/slideshow.md` line 15: change "Version 0.0.1 is a preview ... pin the checkout or tarball version" to describe the npm version (for example "0.x is a preview; pin the version").
-- [ ] `ROADMAP.md`: tick "Publish to npm" under the slideshow port and the npm line near the top.
-- [ ] Close #14.
+- [x] `docs/slideshow.md` line 15: change "Version 0.0.1 is a preview ... pin the checkout or tarball version" to describe the npm version (for example "0.x is a preview; pin the version").
+- [x] `ROADMAP.md`: tick "Publish to npm" under the slideshow port and the npm line near the top.
+- [x] Close #14.
 
 ## Renaming the package later
 
