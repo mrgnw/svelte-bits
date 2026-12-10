@@ -18,6 +18,7 @@
 - [ ] Slideshow port ([#23](https://github.com/mrgnw/svelte-bits/issues/23))
 	- [x] Seven designs, the container, gallery and design controllers, and both controls.
 	- [x] Usage docs, demo and packed consumer checks ([#34](https://github.com/mrgnw/svelte-bits/issues/34), [#35](https://github.com/mrgnw/svelte-bits/issues/35), S4b).
+	- [x] One demo page per design and control: [deck](https://svelte-bits.xces.workers.dev/slideshow/deck), [voronoi](https://svelte-bits.xces.workers.dev/slideshow/voronoi), [motion](https://svelte-bits.xces.workers.dev/slideshow/motion), [grid](https://svelte-bits.xces.workers.dev/slideshow/grid), [coverflow](https://svelte-bits.xces.workers.dev/slideshow/coverflow), [slivers](https://svelte-bits.xces.workers.dev/slideshow/slivers), [gallery](https://svelte-bits.xces.workers.dev/slideshow/gallery), [design-controls](https://svelte-bits.xces.workers.dev/slideshow/design-controls), [gallery-controls](https://svelte-bits.xces.workers.dev/slideshow/gallery-controls), [container](https://svelte-bits.xces.workers.dev/slideshow/container).
 	- [ ] Visual regression and audits ([#32](https://github.com/mrgnw/svelte-bits/issues/32), [#33](https://github.com/mrgnw/svelte-bits/issues/33), S4a).
 	- [x] Publish to npm ([#14](https://github.com/mrgnw/svelte-bits/issues/14)).
 	- [ ] Adopt the packed library in Galerina ([galerina#92](https://github.com/mrgnw/galerina/issues/92)).

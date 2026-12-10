@@ -2,6 +2,21 @@
 
 Slideshow shows an ordered set of photos in seven interchangeable designs. The container supplies photo navigation and playback controls. Use a standalone design when you only need one layout. [Open the slideshow demo](https://svelte-bits.xces.workers.dev/slideshow).
 
+## Demo pages
+
+The [demo index](https://svelte-bits.xces.workers.dev/slideshow) links one page per design and per control. Each design page shows that design alone, its props and a snippet to copy.
+
+- [Deck](https://svelte-bits.xces.workers.dev/slideshow/deck)
+- [Voronoi](https://svelte-bits.xces.workers.dev/slideshow/voronoi)
+- [Moving Grid](https://svelte-bits.xces.workers.dev/slideshow/motion)
+- [Grid](https://svelte-bits.xces.workers.dev/slideshow/grid)
+- [Coverflow](https://svelte-bits.xces.workers.dev/slideshow/coverflow)
+- [Slivers, with drift, transition and seed switches](https://svelte-bits.xces.workers.dev/slideshow/slivers)
+- [Gallery](https://svelte-bits.xces.workers.dev/slideshow/gallery)
+- [Design selector: `DesignControls` driving a stage](https://svelte-bits.xces.workers.dev/slideshow/design-controls)
+- [Gallery controls: `GalleryControls` with one design](https://svelte-bits.xces.workers.dev/slideshow/gallery-controls)
+- [Container: the full `Slideshow` with the overlay and picker](https://svelte-bits.xces.workers.dev/slideshow/container)
+
 ## Install and import
 
 [Install the package from npm](../README.md#install). Svelte `^5.29.0` is required because the slideshow uses [attachments](https://svelte.dev/docs/svelte/@attach), introduced in 5.29.
