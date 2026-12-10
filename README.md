@@ -182,7 +182,7 @@ pnpm dev
 
 - [TierBar navigation and editor toolbar](http://localhost:5262/tier-bar): resize either demo with its width slider and inspect its live tier readout.
 - [SectionNav](http://localhost:5262/section-nav): scroll, follow links, and narrow the browser below 64rem to try the mobile bar.
-- [Slideshow](https://svelte-bits.xces.workers.dev/slideshow): every design on its own page, the design selector, the gallery controls and the full container. SpatialImage has no demo page while it is a work in progress.
+- [Slideshow](https://svelte-bits.xces.workers.dev/slideshow): every design on its own page, the design selector, the gallery controls and the full container (list under [Slideshow](#slideshow)). SpatialImage has no demo page while it is a work in progress.
 
 The README loops and social preview in `docs/media` come from `scripts/record-demos.mjs`, which drives these demo routes with Playwright and encodes with ffmpeg:
 
@@ -199,6 +199,19 @@ node scripts/record-demos.mjs
 A photo stage with seven layouts, gallery playback and optional design controls. Use a standalone design for a single layout, or connect the container to gallery and design controllers to share state with your own controls.
 
 [Slideshow documentation](docs/slideshow.md) · [Slideshow demo](https://svelte-bits.xces.workers.dev/slideshow)
+
+Demo pages, one per design and control:
+
+- [Deck](https://svelte-bits.xces.workers.dev/slideshow/deck)
+- [Voronoi](https://svelte-bits.xces.workers.dev/slideshow/voronoi)
+- [Moving Grid](https://svelte-bits.xces.workers.dev/slideshow/motion)
+- [Grid](https://svelte-bits.xces.workers.dev/slideshow/grid)
+- [Coverflow](https://svelte-bits.xces.workers.dev/slideshow/coverflow)
+- [Slivers, with drift, transition and seed switches](https://svelte-bits.xces.workers.dev/slideshow/slivers)
+- [Gallery](https://svelte-bits.xces.workers.dev/slideshow/gallery)
+- [Design selector: `DesignControls` driving a stage](https://svelte-bits.xces.workers.dev/slideshow/design-controls)
+- [Gallery controls: `GalleryControls` with one design](https://svelte-bits.xces.workers.dev/slideshow/gallery-controls)
+- [Container: the full `Slideshow` with the overlay and picker](https://svelte-bits.xces.workers.dev/slideshow/container)
 
 ## Contributing and roadmap
 
