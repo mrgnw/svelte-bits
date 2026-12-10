@@ -2,6 +2,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import './code.css';
+	import { SLIDESHOW_PAGES } from './slideshow/demo';
 
 	let { children } = $props();
 	let menu: HTMLElement;
@@ -25,7 +26,14 @@
 		<ul id="site-menu" popover bind:this={menu} ontoggle={(event) => (open = event.newState === 'open')}>
 			<li><a href="/tier-bar" aria-current={current('/tier-bar')}>TierBar</a></li>
 			<li><a href="/section-nav" aria-current={current('/section-nav')}>SectionNav</a></li>
-			<li><a href="/slideshow" aria-current={current('/slideshow')}>Slideshow</a></li>
+			<li>
+				<a href="/slideshow" aria-current={current('/slideshow')}>Slideshow</a>
+				<ul>
+					{#each SLIDESHOW_PAGES as demo (demo.slug)}
+						<li><a href="/slideshow/{demo.slug}" aria-current={current(`/slideshow/${demo.slug}`)}>{demo.name}</a></li>
+					{/each}
+				</ul>
+			</li>
 		</ul>
 	</nav>
 

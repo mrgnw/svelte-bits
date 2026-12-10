@@ -1,5 +1,7 @@
 <script lang="ts">
-	let { source }: { source: { code: string; html: string } } = $props();
+	import type { Highlighted } from './snippet';
+
+	let { source, open = false }: { source: Highlighted; open?: boolean } = $props();
 
 	let copied = $state(false);
 
@@ -11,7 +13,7 @@
 	}
 </script>
 
-<details class="source">
+<details class="source" {open}>
 	<summary>Usage</summary>
 	<button type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</button>
 	{@html source.html}
