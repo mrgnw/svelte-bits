@@ -1,0 +1,24 @@
+:root {
+	--floe-bg: rgba(255, 255, 255, 0.92);
+	--floe-border: rgba(0, 0, 0, 0.08);
+	--floe-fg: #1f2430;
+	--floe-muted: #6b7280;
+	--floe-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+	--floe-shadow-elevated: 0 4px 24px rgba(0, 0, 0, 0.1);
+	--floe-primary: #3730a3;
+	--floe-primary-fg: #ffffff;
+	--floe-radius-pill: 9999px;
+	--floe-radius-panel: 1rem;
+	--floe-gap: 0.5rem;
+}
+
+.dark {
+	--floe-bg: rgba(20, 20, 20, 0.9);
+	--floe-border: #2e2e2e;
+	--floe-fg: #e5e5e5;
+	--floe-muted: #9ca3af;
+	--floe-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+	--floe-shadow-elevated: 0 6px 24px rgba(0, 0, 0, 0.55);
+	--floe-primary: #a5b4fc;
+	--floe-primary-fg: #0a0a0a;
+}
