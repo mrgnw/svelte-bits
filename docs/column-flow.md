@@ -86,4 +86,15 @@ Scrolling stops when the last item reaches the top-left cell.
 - The server renders the first 120 items. Later items need JavaScript.
 - `shrink` and `fade` show a row twice by cloning its DOM. `id` and `name` are removed from the clone. Canvas, video and iframe content is not copied faithfully. Clones live in a second list, so selectors tied to the first list do not reach them.
 - The scroll position cannot be read or set. Inserting items above the current position shifts what is shown.
+- The position is an index and stays when `items` changes, so filtering while scrolled can hide most results. Key the list on the filter to start at the top again:
+
+  ```svelte
+  {#key query}
+  	<ColumnFlow items={matches} label="People">
+  		{#snippet item(person)}
+  			{person.name}
+  		{/snippet}
+  	</ColumnFlow>
+  {/key}
+  ```
 - One row height, columns filled top to bottom, left-to-right layout only.
