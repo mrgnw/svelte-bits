@@ -214,6 +214,7 @@ ${STAGE}
 	{
 		name: 'column-flow',
 		app: `<script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import { ColumnFlow, COLUMN_FLOW_MOTIONS, type ColumnFlowMotion } from '@mrgnw/svelte-bits/column-flow';
 
 	const people = Array.from({ length: 120 }, (_, n) => ({ id: n, name: \`Person \${n + 1}\` }));
@@ -221,6 +222,10 @@ ${STAGE}
 	// @ts-expect-error spin is not a motion
 	const unknown: ColumnFlowMotion = 'spin';
 	void unknown;
+	type Owned = Extract<keyof ComponentProps<typeof ColumnFlow>, 'onkeydown' | 'onwheel' | 'onpointerdown'>;
+	const owned: Owned[] = [];
+	// @ts-expect-error the component owns these handlers
+	owned.push('onkeydown');
 </script>
 
 <div style="height: 100dvh">

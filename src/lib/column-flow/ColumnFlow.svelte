@@ -18,7 +18,9 @@
 	} from './flow.js';
 	import { createEchoes, type EchoMotion } from './echoes.js';
 
-	type Props = HTMLAttributes<HTMLDivElement> & {
+	type OwnedHandler = 'onkeydown' | 'onwheel' | `onpointer${'down' | 'move' | 'up' | 'cancel'}`;
+
+	type Props = Omit<HTMLAttributes<HTMLDivElement>, OwnedHandler> & {
 		items: readonly T[];
 		item: Snippet<[T, number]>;
 		label: string;

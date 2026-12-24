@@ -29,7 +29,7 @@ The parent must have a definite height.
 | `label` | `string` | required | Accessible name of the group and the list. |
 | `motion` | `'move' \| 'wrap' \| 'shrink' \| 'fade'` | `'shrink'` | How a row gets from one column to the previous one. Can change at any time. |
 | `labels` | `{ previous: string; next: string }` | `'Previous items'`, `'Next items'` | Names of the two page buttons. |
-| other attributes | `HTMLAttributes<HTMLDivElement>` | | Spread on the root. `class` merges. The component's own attributes and key, wheel and pointer handlers replace yours. |
+| other attributes | `HTMLAttributes<HTMLDivElement>` | | Spread on the root. `class` merges. The component's own attributes replace yours. `onkeydown`, `onwheel` and `onpointerdown`, `move`, `up` and `cancel` are not accepted. |
 
 `COLUMN_FLOW_MOTIONS` lists the four motions, for pickers.
 
