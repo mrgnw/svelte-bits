@@ -91,6 +91,12 @@ describe('ColumnFlow layout', () => {
 		expect(row(1).getAttribute('aria-setsize')).toBe('40');
 	});
 
+	it('accepts a unitless zero gutter', async () => {
+		await mount({ gutter: '0' });
+		await rest(0);
+		expect(row(4).getBoundingClientRect().x - row(1).getBoundingClientRect().x).toBeCloseTo(300, 0);
+	});
+
 	it('moves a row between columns as the same element', async () => {
 		await mount({ motion: 'move' });
 		const crossing = row(4);

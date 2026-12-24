@@ -272,6 +272,12 @@
 </div>
 
 <style>
+	@property --column-flow-gutter {
+		syntax: '<length>';
+		inherits: true;
+		initial-value: 24px;
+	}
+
 	:where(.column-flow) {
 		position: relative;
 		display: grid;
