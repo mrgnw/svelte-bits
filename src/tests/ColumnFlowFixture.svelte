@@ -4,6 +4,7 @@
 	let {
 		count = 40,
 		width = 600,
+		height = 216,
 		gutter,
 		motion,
 		onpick = () => {},
@@ -11,6 +12,7 @@
 	}: {
 		count?: number;
 		width?: number;
+		height?: number;
 		gutter?: string;
 		motion?: ColumnFlowMotion;
 		onpick?: (id: number) => void;
@@ -20,7 +22,7 @@
 	const people = $derived(Array.from({ length: count }, (_, n) => ({ id: n, name: `Person ${n + 1}` })));
 </script>
 
-<div style:width="{width}px" style:height="216px" style:--column-flow-gutter={gutter}>
+<div style:width="{width}px" style:height="{height}px" style:--column-flow-gutter={gutter}>
 	<ColumnFlow items={people} label="People" {motion}>
 		{#snippet item(person)}
 			<span id="row-{person.id}" {@attach () => onrowmount(person.id)}>

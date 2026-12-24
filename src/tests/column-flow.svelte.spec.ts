@@ -204,6 +204,14 @@ describe('ColumnFlow input', () => {
 });
 
 describe('ColumnFlow robustness', () => {
+	it('moves focus to the list when a resize removes the focused row', async () => {
+		const screen = await mount();
+		row(6).querySelector('a')!.focus();
+		await screen.rerender({ height: 160 });
+		await expect.poll(() => row(6)?.inert ?? true).toBe(true);
+		expect(document.activeElement).toBe(root());
+	});
+
 	it('has no axe violations', async () => {
 		const { container } = await mount();
 		await expectNoAxeViolations(container);

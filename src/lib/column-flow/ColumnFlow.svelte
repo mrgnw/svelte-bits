@@ -60,7 +60,15 @@
 	const near = $derived(Math.abs(clampStart(target, items.length) - shown) <= 1);
 	const start = $derived(clampStart(Math.round(target), items.length));
 
-	const offScreen = (slot: number) => grid !== undefined && (slot <= -1 || slot >= grid.rows * grid.cols);
+	const offScreen = (slot: number, measured = grid) =>
+		measured !== undefined && (slot <= -1 || slot >= measured.rows * measured.cols);
+
+	function keepFocus(position: number, measured: Grid) {
+		const focused = list.querySelector(':scope > li:focus-within');
+		if (focused && offScreen(Number(focused.getAttribute('aria-posinset')) - 1 - position, measured)) {
+			root.focus({ preventScroll: true });
+		}
+	}
 
 	const echoMotion = (): EchoMotion | undefined =>
 		(motion === 'shrink' || motion === 'fade') && !prefersReducedMotion.current ? motion : undefined;
@@ -88,10 +96,7 @@
 
 	function advance(next: number) {
 		if (!grid) return;
-		const focused = list.querySelector(':scope > li:focus-within');
-		if (focused && offScreen(Number(focused.getAttribute('aria-posinset')) - 1 - next)) {
-			root.focus({ preventScroll: true });
-		}
+		keepFocus(next, grid);
 		const echoing = echoMotion();
 		if (echoing) leaveEchoes(next, echoing, grid);
 		pos = next;
@@ -204,13 +209,15 @@
 			const gutter = parseFloat(style.paddingLeft);
 			if (!column || !row) return;
 			echoes.clear();
-			grid = {
+			const measured = {
 				rows: Math.max(1, Math.round((ul.clientHeight - 2 * gutter) / row)),
 				cols: Math.max(1, Math.round((ul.clientWidth - gutter) / column)),
 				cellW: column - gutter,
 				cellH: row,
 				gutter,
 			};
+			keepFocus(shown, measured);
+			grid = measured;
 		});
 		observer.observe(ul);
 		return () => {
