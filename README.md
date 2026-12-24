@@ -25,7 +25,7 @@ pnpm add @mrgnw/svelte-bits
 
 The unscoped npm name `svelte-bits` belongs to a different project, so this one is `@mrgnw/svelte-bits`. Versions `0.x` are a preview: the API can change in a minor release, so pin the version.
 
-The package has a peer dependency on Svelte `^5.29.0`. See [docs/usage.md](docs/usage.md). Import TierBar and SpatialImage from `@mrgnw/svelte-bits`, SectionNav from `@mrgnw/svelte-bits/section-nav`, and Slideshow and its controls from `@mrgnw/svelte-bits/slideshow`. The seven standalone designs live at `@mrgnw/svelte-bits/slideshow/designs`. The examples below are complete Svelte components.
+The package has a peer dependency on Svelte `^5.29.0`. See [docs/usage.md](docs/usage.md). Import TierBar and SpatialImage from `@mrgnw/svelte-bits`, SectionNav from `@mrgnw/svelte-bits/section-nav`, ColumnFlow from `@mrgnw/svelte-bits/column-flow`, and Slideshow and its controls from `@mrgnw/svelte-bits/slideshow`. The seven standalone designs live at `@mrgnw/svelte-bits/slideshow/designs`. The examples below are complete Svelte components.
 
 ## TierBar
 
@@ -143,6 +143,28 @@ Use **one SectionNav per page**: it uses the fixed `sections-nav` id. Keep clien
 
 [Try SectionNav](https://svelte-bits.xces.workers.dev/section-nav) · [Theming, behavior, and custom-element build](docs/section-nav/README.md)
 
+## ColumnFlow
+
+A long list in columns. Scrolling by one item moves every row up one cell, and the top row of each column goes to the bottom of the previous one. Choose how it gets there with `motion`: `move`, `wrap`, `shrink` or `fade`. The parent needs a definite height.
+
+```svelte
+<script lang="ts">
+	import { ColumnFlow } from '@mrgnw/svelte-bits/column-flow';
+
+	const people = Array.from({ length: 120 }, (_, n) => ({ id: n, name: `Person ${n + 1}` }));
+</script>
+
+<div style="height: 100dvh">
+	<ColumnFlow items={people} label="People" motion="wrap">
+		{#snippet item(person)}
+			<a href="/people/{person.id}">{person.name}</a>
+		{/snippet}
+	</ColumnFlow>
+</div>
+```
+
+[Props, sizes, input, accessibility and limits](docs/column-flow.md)
+
 ## SpatialImage
 
 A photo and its depth map, shown as a box you look into. The image shifts with device tilt, pointer, and scroll, and near parts move more than far ones. Without `depth` it is a plain image. It generates nothing: bring your own depth map and optional background layer.
@@ -182,6 +204,7 @@ pnpm dev
 
 - [TierBar navigation and editor toolbar](http://localhost:5262/tier-bar): resize either demo with its width slider and inspect its live tier readout.
 - [SectionNav](http://localhost:5262/section-nav): scroll, follow links, and narrow the browser below 64rem to try the mobile bar.
+- [ColumnFlow](http://localhost:5262/column-flow): switch the motion, then scroll, drag or use the keys.
 - [Slideshow](https://svelte-bits.xces.workers.dev/slideshow): every design on its own page, the design selector, the gallery controls and the full container (list under [Slideshow](#slideshow)). SpatialImage has no demo page while it is a work in progress.
 
 The README loops and social preview in `docs/media` come from `scripts/record-demos.mjs`, which drives these demo routes with Playwright and encodes with ffmpeg:

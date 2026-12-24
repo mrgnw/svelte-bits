@@ -2,6 +2,7 @@
 
 - [ ] Extract floes: Floe, FloeItem, FloePill, FloeSubsection, Pack ([#1](https://github.com/mrgnw/svelte-bits/issues/1))
 - [ ] Optional: integrate floes into the package ([#53](https://github.com/mrgnw/svelte-bits/issues/53)). Undecided, and may be decided against later. floes lives in `packages/floes` with its history, outside the package exports, library build and docs site. Both libraries share one hard problem: keeping keyboard focus and layout stable when UI appears, disappears or reorders (floes: focus lost when a floating action disappears or overflows; [#22](https://github.com/mrgnw/svelte-bits/issues/22): Pause stays on the right row while a table reorders).
+- [x] ColumnFlow: a list that flows through columns ([usage](docs/column-flow.md)). Still to check: a real phone and a screen reader.
 - [ ] CommandPalette ([#2](https://github.com/mrgnw/svelte-bits/issues/2))
 - [ ] TopNav and MicrositeNav ([#3](https://github.com/mrgnw/svelte-bits/issues/3))
 - [ ] PullToRefresh ([#4](https://github.com/mrgnw/svelte-bits/issues/4))
