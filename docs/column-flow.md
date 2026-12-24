@@ -61,6 +61,8 @@ The sizes are read when the list is measured. You can change them in a media que
 | Home, End | First item, last item. |
 | Touch and pen | A vertical drag moves 48px per item and flings. A horizontal drag is ignored. |
 
+A vertical swipe on the list never scrolls the page, even at the first or last item. A list that fills the screen traps touch users, so leave page space beside it to swipe on.
+
 Keys work while focus is inside the list, except in `input`, `textarea`, `select` and `contenteditable`.
 
 A row with its own horizontal scroller needs this on that scroller, or a vertical drag starting on it scrolls the page:
