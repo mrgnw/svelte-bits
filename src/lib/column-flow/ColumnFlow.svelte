@@ -139,6 +139,7 @@
 
 	function onkeydown(event: KeyboardEvent) {
 		if (!grid || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+		if (event.shiftKey && event.key.startsWith('Arrow')) return;
 		if ((event.target as Element).closest('input, textarea, select, [contenteditable]')) return;
 		const screen = grid.rows * grid.cols;
 		const next = {

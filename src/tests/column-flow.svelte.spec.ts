@@ -151,6 +151,18 @@ describe('ColumnFlow input', () => {
 		await press('Home', 0);
 	});
 
+	it('leaves Shift+Arrow to the browser', async () => {
+		await mount();
+		root().focus();
+		for (const key of ['ArrowDown', 'ArrowUp']) {
+			const event = new KeyboardEvent('keydown', { key, shiftKey: true, bubbles: true, cancelable: true });
+			root().dispatchEvent(event);
+			expect(event.defaultPrevented, key).toBe(false);
+		}
+		await nextFrame();
+		await rest(0);
+	});
+
 	it('leaves keys alone in a field inside a row', async () => {
 		await mount();
 		const note = row(1).querySelector<HTMLInputElement>('input[type="text"]')!;
