@@ -324,7 +324,6 @@
 	.echoes {
 		display: block;
 		padding: 0;
-		overflow: clip;
 		pointer-events: none;
 	}
 
