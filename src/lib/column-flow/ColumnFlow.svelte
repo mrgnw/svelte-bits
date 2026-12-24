@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends { id: string | number }">
-	import type { Snippet } from 'svelte';
+	import { flushSync, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import {
@@ -7,13 +7,16 @@
 		TOUCH_UNIT,
 		WHEEL_IDLE_MS,
 		clampStart,
+		crossings,
 		poses,
 		spring,
 		wheelItems,
 		windowRange,
 		type ColumnFlowMotion,
 		type Grid,
+		type Pose,
 	} from './flow.js';
+	import { createEchoes, type EchoMotion } from './echoes.js';
 
 	type Props = HTMLAttributes<HTMLDivElement> & {
 		items: readonly T[];
@@ -44,6 +47,7 @@
 
 	let root: HTMLDivElement;
 	let list: HTMLUListElement;
+	let echoes: ReturnType<typeof createEchoes>;
 	let velocity = 0;
 	let frame = 0;
 	let lastTime = 0;
@@ -58,19 +62,49 @@
 
 	const offScreen = (slot: number) => grid !== undefined && (slot <= -1 || slot >= grid.rows * grid.cols);
 
+	const echoMotion = (): EchoMotion | undefined =>
+		(motion === 'shrink' || motion === 'fade') && !prefersReducedMotion.current ? motion : undefined;
+
+	function leaveEchoes(next: number, echoing: EchoMotion, measured: Grid) {
+		for (const crossing of crossings(shown, next, clampStart(target, items.length))) {
+			direction = crossing.direction;
+			for (let col = 1; col < measured.cols; col++) {
+				const slot = col * measured.rows - (direction > 0 ? 0 : 1);
+				const row = list.querySelector<HTMLElement>(`:scope > li[aria-posinset="${crossing.from + slot + 1}"]`);
+				if (row) echoes.leave(row, poses(echoing, slot, measured, true, direction)[0], slot, direction, echoing);
+			}
+		}
+	}
+
+	function doubleCrossingRows(echoing: EchoMotion, measured: Grid) {
+		const wanted = new Map<HTMLElement, Pose>();
+		for (const row of list.querySelectorAll<HTMLElement>(':scope > li')) {
+			const slot = Number(row.getAttribute('aria-posinset')) - 1 - shown;
+			const second = poses(echoing, slot, measured, near, direction)[1];
+			if (second) wanted.set(row, second);
+		}
+		echoes.double(wanted);
+	}
+
 	function advance(next: number) {
+		if (!grid) return;
 		const focused = list.querySelector(':scope > li:focus-within');
 		if (focused && offScreen(Number(focused.getAttribute('aria-posinset')) - 1 - next)) {
 			root.focus({ preventScroll: true });
 		}
-		direction = next < pos ? -1 : 1;
+		const echoing = echoMotion();
+		if (echoing) leaveEchoes(next, echoing, grid);
 		pos = next;
+		if (!echoing) return echoes.double(new Map());
+		flushSync();
+		doubleCrossingRows(echoing, grid);
 	}
 
 	function jump() {
 		cancelAnimationFrame(frame);
 		frame = 0;
 		velocity = 0;
+		if (prefersReducedMotion.current) echoes.clear();
 		advance(Math.round(clampStart(target, items.length)));
 	}
 
@@ -169,6 +203,7 @@
 			const row = parseFloat(style.gridTemplateRows);
 			const gutter = parseFloat(style.paddingLeft);
 			if (!column || !row) return;
+			echoes.clear();
 			grid = {
 				rows: Math.max(1, Math.round((ul.clientHeight - 2 * gutter) / row)),
 				cols: Math.max(1, Math.round((ul.clientWidth - gutter) / column)),
@@ -184,9 +219,13 @@
 			clearTimeout(wheelTimer);
 		};
 	}
+	function attachEchoes(layer: HTMLUListElement) {
+		echoes = createEchoes(layer);
+		return echoes.clear;
+	}
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
 	{...rest}
 	bind:this={root}
@@ -195,6 +234,8 @@
 	aria-label={label}
 	tabindex="0"
 	data-moving={pos !== target || !Number.isInteger(target) || undefined}
+	style:--_cell-w={grid && `${grid.cellW}px`}
+	style:--_cell-h={grid && `${grid.cellH}px`}
 	{onkeydown}
 	{onwheel}
 	{onpointerdown}
@@ -207,8 +248,6 @@
 		role="list"
 		aria-label={label}
 		data-measured={grid ? '' : undefined}
-		style:--_cell-w={grid && `${grid.cellW}px`}
-		style:--_cell-h={grid && `${grid.cellH}px`}
 		{@attach measure}
 	>
 		{#each visible as entry, n (entry.id)}
@@ -228,12 +267,15 @@
 			</li>
 		{/each}
 	</ul>
+	<ul class="echoes" aria-hidden="true" inert {@attach attachEchoes}></ul>
 	<button type="button" class="next" aria-disabled={start >= items.length - 1} onclick={() => turn(1)}>{labels.next}</button>
 </div>
 
 <style>
 	:where(.column-flow) {
 		position: relative;
+		display: grid;
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 		height: 100%;
 		isolation: isolate;
 		touch-action: pan-x pinch-zoom;
@@ -245,6 +287,7 @@
 	}
 
 	ul {
+		grid-area: 1 / 1;
 		position: relative;
 		display: grid;
 		box-sizing: border-box;
@@ -262,7 +305,15 @@
 		grid-auto-columns: 0;
 	}
 
-	li {
+	.echoes {
+		display: block;
+		padding: 0;
+		overflow: clip;
+		pointer-events: none;
+	}
+
+	li,
+	.echoes > :global(li) {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		align-content: center;
@@ -272,7 +323,8 @@
 		margin-inline-end: var(--column-flow-gutter, 24px);
 	}
 
-	[data-measured] > li {
+	[data-measured] > li,
+	.echoes > :global(li) {
 		position: absolute;
 		top: 0;
 		left: 0;

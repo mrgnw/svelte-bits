@@ -72,6 +72,6 @@ describe('ColumnFlow on the server', () => {
 		expect(body.match(/<li /g)).toHaveLength(120);
 		expect(body).toContain('aria-setsize="200"');
 		expect(body).not.toContain('translate');
-		expect(body).not.toContain('inert');
+		expect(body).not.toMatch(/<li [^>]*inert/);
 	});
 });

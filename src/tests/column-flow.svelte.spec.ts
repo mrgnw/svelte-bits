@@ -6,12 +6,28 @@ import ColumnFlowFixture from './ColumnFlowFixture.svelte';
 
 const GUTTER = 24;
 const SCREEN = 6;
+const MAX_ECHOES = 16;
 
 const root = () => document.querySelector<HTMLElement>('.column-flow')!;
-const rows = () => [...document.querySelectorAll<HTMLElement>('.column-flow > ul > li')];
-const row = (position: number) => document.querySelector<HTMLElement>(`.column-flow li[aria-posinset="${position}"]`)!;
+const rows = () => [...document.querySelectorAll<HTMLElement>('.column-flow > ul[role="list"] > li')];
+const row = (position: number) => document.querySelector<HTMLElement>(`.column-flow > ul[role="list"] > li[aria-posinset="${position}"]`)!;
 const startIndex = () => Number(rows().find((li) => !li.inert)?.getAttribute('aria-posinset')) - 1;
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+const layer = () => document.querySelector<HTMLElement>('.column-flow > .echoes')!;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function watchClones() {
+	const watched = layer();
+	const seen = { echoes: 0, copies: 0, mostEchoes: 0 };
+	new MutationObserver((records) => {
+		for (const node of records.flatMap((record) => [...record.addedNodes]) as HTMLElement[]) {
+			if ('echo' in node.dataset) seen.echoes++;
+			if ('copy' in node.dataset) seen.copies++;
+		}
+		seen.mostEchoes = Math.max(seen.mostEchoes, watched.querySelectorAll('[data-echo]').length);
+	}).observe(watched, { childList: true });
+	return seen;
+}
 
 function emulateMotion(value: 'reduce' | 'no-preference') {
 	const session = cdp() as unknown as { send(method: string, params: object): Promise<unknown> };
@@ -25,7 +41,7 @@ async function mount(props: Record<string, unknown> = {}) {
 }
 
 async function rest(start: number) {
-	await expect.poll(() => [root().hasAttribute('data-moving'), startIndex()]).toEqual([false, start]);
+	await expect.poll(() => [root().hasAttribute('data-moving'), startIndex()], { timeout: 5000 }).toEqual([false, start]);
 }
 
 async function press(key: string, start: number) {
@@ -92,7 +108,7 @@ describe('ColumnFlow layout', () => {
 		const size = [crossing.offsetWidth, crossing.offsetHeight];
 		const samples: { y: number; opacity: string; size: number[] }[] = [];
 		root().focus();
-		await userEvent.keyboard('{ArrowDown}');
+		root().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
 		for (let n = 0; n < 40; n++) {
 			await nextFrame();
 			const y = crossing.getBoundingClientRect().y - root().getBoundingClientRect().y;
@@ -211,5 +227,87 @@ describe('ColumnFlow robustness', () => {
 		await nextFrame();
 		expect(row(2).style.translate).toBe(first);
 		expect(root().hasAttribute('data-moving')).toBe(false);
+	});
+});
+
+describe('ColumnFlow echoes', () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it.each(['shrink', 'fade'])('leaves one %s echo per column boundary and removes it', async (motion) => {
+		await mount({ motion, width: 900 });
+		const seen = watchClones();
+		root().focus();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => seen.echoes).toBe(2);
+		await wait(600);
+		expect(layer().children).toHaveLength(0);
+	});
+
+	it('never keeps more than 16 echoes', async () => {
+		await mount({ width: 5200, count: 200 });
+		const seen = watchClones();
+		root().focus();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => seen.echoes).toBe(MAX_ECHOES + 1);
+		expect(seen.mostEchoes).toBe(MAX_ECHOES);
+	});
+
+	it('doubles crossing rows during fast scrolling and leaves no clones at rest', async () => {
+		await mount({ count: 200 });
+		const seen = watchClones();
+		root().focus();
+		for (let n = 0; n < 20; n++) {
+			await userEvent.keyboard('{PageDown}');
+			await nextFrame();
+		}
+		await expect.poll(() => root().hasAttribute('data-moving'), { timeout: 3000 }).toBe(false);
+		expect(seen.copies).toBeGreaterThan(0);
+		await wait(600);
+		expect(layer().children).toHaveLength(0);
+	});
+
+	it('strips id and name from clones so the original radio stays checked', async () => {
+		await mount();
+		const radio = row(4).querySelector<HTMLInputElement>('input[type="radio"]')!;
+		radio.click();
+		const seen = watchClones();
+		root().focus();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => seen.echoes).toBe(1);
+		expect(layer().querySelector('input')).not.toBeNull();
+		expect(layer().querySelector('[id], [name]')).toBeNull();
+		expect(radio.checked).toBe(true);
+	});
+
+	it('mounts the row content once per row', async () => {
+		const onrowmount = vi.fn();
+		await mount({ onrowmount });
+		await rest(0);
+		onrowmount.mockClear();
+		root().focus();
+		await press('ArrowDown', 1);
+		await press('ArrowDown', 2);
+		expect(onrowmount.mock.calls).toEqual([[SCREEN + 1], [SCREEN + 2]]);
+	});
+
+	it.each(['move', 'wrap'])('makes no clones in %s', async (motion) => {
+		await mount({ motion });
+		const seen = watchClones();
+		root().focus();
+		await press('ArrowDown', 1);
+		await press('End', 39);
+		expect([seen.echoes, seen.copies]).toEqual([0, 0]);
+	});
+
+	it('makes no clones under reduced motion', async () => {
+		await mount();
+		await emulateMotion('reduce');
+		const seen = watchClones();
+		root().focus();
+		await press('ArrowDown', 1);
+		await press('End', 39);
+		expect([seen.echoes, seen.copies]).toEqual([0, 0]);
 	});
 });

@@ -159,7 +159,7 @@ Probed in Chromium 158 and WebKit 27.2 at six sizes from 250×200 to 1600×90: t
 			</li>
 		{/each}
 	</ul>
-	<div class="echoes" aria-hidden="true" inert></div>
+	<ul class="echoes" aria-hidden="true" inert></ul>
 	<button type="button">{labels.next}</button>
 </div>
 ```
@@ -217,6 +217,10 @@ The server renders the first 120 items in the grid above, with no inline positio
 ### Reduced motion
 
 When `prefersReducedMotion.current` (`svelte/motion`) is true, `advance(Math.round(target))` runs directly: no spring, no clones, no partial positions. All four motions then look the same. Check it on every input and every frame, so a change mid-glide applies.
+
+## Corrections made while building
+
+- The echo layer is a `ul`, not a `div`: it holds cloned `li` elements, and consumer selectors such as `ul li a` still match them.
 
 ## Build steps
 
