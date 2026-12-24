@@ -32,6 +32,16 @@ describe('site routes', () => {
 		expect(titles.size).toBe(SLIDESHOW_PAGES.length + 1);
 	}, 120_000);
 
+	it('renders the ColumnFlow page with its own title, description and current link', async () => {
+		const response = await get('column-flow');
+		expect(response.status).toBe(200);
+		const html = await response.text();
+		expect(html).toContain('<title>ColumnFlow</title>');
+		expect(html).toMatch(/<meta name="description" content="[^"]{20,}"/);
+		expect(html).toContain('href="/column-flow" aria-current="page"');
+		expect(html).toContain('aria-setsize="122"');
+	}, 60_000);
+
 	it('has no Spatial page or link in the nav and index', async () => {
 		for (const path of ['', 'slideshow', 'tier-bar']) {
 			const html = await (await get(path)).text();

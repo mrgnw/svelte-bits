@@ -1,6 +1,6 @@
 <svelte:head>
 	<title>svelte-bits</title>
-	<meta name="description" content="Reusable Svelte 5 components: TierBar, SectionNav and Slideshow." />
+	<meta name="description" content="Reusable Svelte 5 components: TierBar, SectionNav, ColumnFlow and Slideshow." />
 </svelte:head>
 
 <header class="hero">
@@ -17,6 +17,10 @@
 	<li>
 		<a href="/section-nav">SectionNav</a>
 		<p>A sections sidebar that tracks the heading in view and becomes a popover bar on narrow screens.</p>
+	</li>
+	<li>
+		<a href="/column-flow">ColumnFlow</a>
+		<p>A long list in columns, where each row flows into the previous column as it scrolls.</p>
 	</li>
 	<li>
 		<a href="/slideshow">Slideshow</a>
