@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import { SpatialImage } from '#lib';
 import Fixture from './Fixture.svelte';
+import ColumnFlowFixture from './ColumnFlowFixture.svelte';
 
 describe('TierBar on the server', () => {
 	it('renders the tier rules and every variant into the first HTML', () => {
@@ -62,5 +63,15 @@ describe('SpatialImage on the server', () => {
 	it('renders no canvas without depth and rejects bad props', () => {
 		expect(render(SpatialImage, { props: { src: '/photo.jpg', alt: '' } }).body).not.toContain('<canvas');
 		expect(() => render(SpatialImage, { props: { src: '/photo.jpg', alt: '', strength: 1 } }).body).toThrow('SpatialImage: strength');
+	});
+});
+
+describe('ColumnFlow on the server', () => {
+	it('renders the first 120 items in the grid with no positions', () => {
+		const { body } = render(ColumnFlowFixture, { props: { count: 200 } });
+		expect(body.match(/<li /g)).toHaveLength(120);
+		expect(body).toContain('aria-setsize="200"');
+		expect(body).not.toContain('translate');
+		expect(body).not.toContain('inert');
 	});
 });
