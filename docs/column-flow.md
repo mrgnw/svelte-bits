@@ -46,7 +46,7 @@ The parent must have a definite height.
 |-|-|-|
 | `--column-flow-row` | `56px` | Least row height. Rows stretch to fill the height. |
 | `--column-flow-column` | `260px` | Least column width. Columns stretch to fill the width. |
-| `--column-flow-gutter` | `24px` | Space around the list and between columns. |
+| `--column-flow-gutter` | `24px` | Space around the list and between columns. A length, not a percentage. |
 | `--column-flow-paper` | `Canvas` | Background behind a row while it wraps, so crossing text stays readable. |
 
 The sizes are read when the list is measured. You can change them in a media query. A change that does not resize the list, such as toggling a class, applies at the next resize.
