@@ -212,6 +212,29 @@ ${STAGE}
 		lazy: DESIGN_FILES
 	},
 	{
+		name: 'column-flow',
+		app: `<script lang="ts">
+	import { ColumnFlow, COLUMN_FLOW_MOTIONS, type ColumnFlowMotion } from '@mrgnw/svelte-bits/column-flow';
+
+	const people = Array.from({ length: 120 }, (_, n) => ({ id: n, name: \`Person \${n + 1}\` }));
+	const motion: ColumnFlowMotion = COLUMN_FLOW_MOTIONS[1];
+	// @ts-expect-error spin is not a motion
+	const unknown: ColumnFlowMotion = 'spin';
+	void unknown;
+</script>
+
+<div style="height: 100dvh">
+	<ColumnFlow items={people} label="People" {motion}>
+		{#snippet item(person)}
+			<a href="/people/{person.id}">{person.name}</a>
+		{/snippet}
+	</ColumnFlow>
+</div>
+`,
+		allowed: /^column-flow\//,
+		required: ['column-flow/ColumnFlow.svelte', 'column-flow/flow.js', 'column-flow/echoes.js']
+	},
+	{
 		name: 'legacy-entries',
 		app: `<script lang="ts">
 	import { SpatialImage, TierBar, type TierGroup } from '@mrgnw/svelte-bits';
@@ -228,7 +251,7 @@ ${STAGE}
 <SectionNav {sections}><p>Section contents</p></SectionNav>
 <button onclick={() => console.log(SpatialImage)}>SpatialImage export</button>
 `,
-		allowed: /^(?!slideshow\/)/,
+		allowed: /^(?!(slideshow|column-flow)\/)/,
 		required: ['TierBar.svelte', 'SpatialImage.svelte', 'section-nav/SectionNav.svelte']
 	},
 	{
@@ -470,11 +493,13 @@ function checkScenario(dir, scenario) {
 function checkServer(dir) {
 	writeFileSync(join(dir, 'src', 'server.ts'), `import { render } from 'svelte/server';
 import App from './container.svelte';
+import ColumnFlowApp from './column-flow.svelte';
 import assert from 'node:assert/strict';
 
 const { body } = render(App);
 assert.match(body, /aria-roledescription="slideshow"/);
 assert.match(body, /Photo 1 of 2/);
+assert.match(render(ColumnFlowApp).body, /aria-setsize="120"/);
 `);
 	run('pnpm', ['exec', 'vite', 'build', '--ssr', 'src/server.ts', '--outDir', 'server-dist', '--logLevel', 'warn'], dir);
 	run(process.execPath, ['server-dist/server.js'], dir);

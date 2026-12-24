@@ -2,7 +2,7 @@
 	"name": "@mrgnw/svelte-bits",
 	"version": "0.1.0",
 	"license": "MIT",
-	"description": "Reusable Svelte 5 components: TierBar, a width-tiered collapsing bar; SectionNav, a scroll-tracking sections sidebar; SpatialImage; and a photo Slideshow with seven designs.",
+	"description": "Reusable Svelte 5 components: TierBar, a width-tiered collapsing bar; SectionNav, a scroll-tracking sections sidebar; SpatialImage; a photo Slideshow with seven designs; and ColumnFlow, a list that flows through columns as it scrolls.",
 	"author": "Morgan Williams",
 	"repository": {
 		"type": "git",
@@ -21,7 +21,9 @@
 		"sidebar",
 		"container-queries",
 		"slideshow",
-		"gallery"
+		"gallery",
+		"list",
+		"columns"
 	],
 	"files": [
 		"dist",
@@ -49,6 +51,10 @@
 		"./section-nav": {
 			"types": "./dist/section-nav/index.d.ts",
 			"svelte": "./dist/section-nav/index.js"
+		},
+		"./column-flow": {
+			"types": "./dist/column-flow/index.d.ts",
+			"svelte": "./dist/column-flow/index.js"
 		},
 		"./slideshow": {
 			"types": "./dist/slideshow/index.d.ts",
