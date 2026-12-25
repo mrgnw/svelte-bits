@@ -201,6 +201,7 @@
 		position: relative;
 		width: 100%;
 		height: 100%;
+		isolation: isolate;
 		overflow: clip;
 		background: #0a0a0a;
 		container-type: size;
