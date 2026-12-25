@@ -306,4 +306,10 @@ describe('GallerySlideshow standing alone', () => {
 		await Promise.all(document.getAnimations().map((animation) => animation.finished));
 		await expectNoAxeViolations();
 	});
+
+	it('hands scrolling back to the page at the end of its rows', async () => {
+		render(Stage, { design: 'gallery', items: itemsOf(8), index: 0, onselect: vi.fn() } as never);
+		await expect.poll(() => tiles().length).toBeGreaterThan(0);
+		expect(getComputedStyle(document.querySelector('.stage .stage')!).overscrollBehaviorY).toBe('auto');
+	});
 });

@@ -279,7 +279,6 @@
 		position: absolute;
 		inset: 0;
 		overflow-y: auto;
-		overscroll-behavior: contain;
 		scrollbar-gutter: stable;
 	}
 

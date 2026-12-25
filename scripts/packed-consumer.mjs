@@ -129,7 +129,7 @@ ${STAGE}
 	<CoverflowSlideshow {items} {index} onselect={(i) => (index = i)} reducedMotion={false} />
 </div>
 `,
-		allowed: designModules(['CoverflowSlideshow\\.svelte', 'coverflow-glide\\.js']),
+		allowed: designModules(['CoverflowSlideshow\\.svelte', 'coverflow-glide\\.js'], ['swipe']),
 		required: ['slideshow/designs/CoverflowSlideshow.svelte', 'slideshow/designs/coverflow-glide.js']
 	},
 	{
