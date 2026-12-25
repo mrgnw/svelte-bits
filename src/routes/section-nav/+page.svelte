@@ -50,16 +50,6 @@
 	/>
 </svelte:head>
 
-<header class="hero">
-	<p class="eyebrow">Svelte 5 component</p>
-	<h1>SectionNav</h1>
-	<p class="lede">
-		A sections sidebar for long pages. Wrap the page body in it to get a sticky list of sections that follows the
-		scroll, a collapse handle, keyboard stepping, and a popover bar on narrow screens.
-	</p>
-	<p class="hint">This page is the demo. Press <kbd>j</kbd> and <kbd>k</kbd> to step, <kbd>b</kbd> to collapse.</p>
-</header>
-
 <SectionNav
 	{sections}
 	key="section-nav-demo"
@@ -69,6 +59,16 @@
 	--nav-muted="var(--muted)"
 >
 	<div class="docs">
+		<header class="hero">
+			<p class="eyebrow">Svelte 5 component</p>
+			<h1>SectionNav</h1>
+			<p class="lede">
+				A sections sidebar for long pages. Wrap the page body in it to get a sticky list of sections that follows the
+				scroll, a collapse handle, keyboard stepping, and a popover bar on narrow screens.
+			</p>
+			<p class="hint">This page is the demo. Press <kbd>j</kbd> and <kbd>k</kbd> to step, <kbd>b</kbd> to collapse.</p>
+		</header>
+
 		<h2 id="basics">Basics</h2>
 
 		<section>
