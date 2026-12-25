@@ -194,6 +194,14 @@ describe('SectionNav', () => {
 			await expect.element(page.getByRole('button', { name: 'Beta' })).toBeVisible();
 		});
 
+		it('closes the popover when the window widens past the breakpoint', async () => {
+			render(SectionNavFixture);
+			await bar().click();
+			await expect.poll(() => list().matches(':popover-open')).toBe(true);
+			await page.viewport(1280, 800);
+			await expect.poll(() => list().matches(':popover-open')).toBe(false);
+		});
+
 		it('closes the popover on Escape', async () => {
 			render(SectionNavFixture);
 			await bar().click();

@@ -116,6 +116,11 @@
 		});
 	}
 
+	function onresize() {
+		if (!bar.offsetHeight) closePopover();
+		onscroll();
+	}
+
 	function readCollapsed() {
 		try {
 			return localStorage.getItem(key) === 'collapsed';
@@ -175,7 +180,7 @@
 	});
 </script>
 
-<svelte:window {onscroll} onresize={onscroll} onhashchange={aimAtHash} />
+<svelte:window {onscroll} {onresize} onhashchange={aimAtHash} />
 <svelte:document {onkeydown} />
 
 <div class="layout" class:collapsed>
