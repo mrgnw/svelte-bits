@@ -6,6 +6,7 @@
 	import { gridSlots } from './grid-layout.js'
 	import { coverSizes, mainSizes } from '../internal/image.js'
 	import { photoAttrs } from '../internal/photo.js'
+	import PhotoMorph from '../internal/PhotoMorph.svelte'
 	import SlideshowImage from '../internal/SlideshowImage.svelte'
 	import { prefersReducedMotion } from 'svelte/motion'
 	import { photosOf } from '../internal/items.js'
@@ -48,6 +49,7 @@
 		</button>
 	{/each}
 </div>
+<PhotoMorph />
 
 <style>
 	.stage {

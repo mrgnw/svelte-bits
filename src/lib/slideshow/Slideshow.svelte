@@ -222,17 +222,6 @@
 		}
 	}
 
-	:global(::view-transition-group(.slideshow-photo)) {
-		animation-duration: 440ms;
-		animation-timing-function: var(--slideshow-ease);
-	}
-
-	:global(::view-transition-old(.slideshow-photo)),
-	:global(::view-transition-new(.slideshow-photo)) {
-		height: 100%;
-		object-fit: cover;
-	}
-
 	:global(:where([data-slideshow-photo]):focus-visible) {
 		outline: 2px solid #f5f5f5;
 		outline-offset: -2px;

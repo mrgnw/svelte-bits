@@ -8,6 +8,7 @@
 	import { motionLayout, type MotionLayout, type Tile } from './motion-layout.js'
 	import { clampIndex, wrap } from '../internal/ring.js'
 	import { photoAttrs } from '../internal/photo.js'
+	import PhotoMorph from '../internal/PhotoMorph.svelte'
 	import SlideshowImage from '../internal/SlideshowImage.svelte'
 	import { prefersReducedMotion } from 'svelte/motion'
 	import { photosOf } from '../internal/items.js'
@@ -181,6 +182,7 @@
 		{/each}
 	{/if}
 </div>
+<PhotoMorph />
 
 <style>
 	.stage {

@@ -164,6 +164,21 @@ All seven take the same base props. Put the component in a positioned parent wit
 | `SliversSlideshow` / `slivers` | Edge strips expand as you hover or focus them. Pick a strip to promote it. | Drift and geometry motion stop. Swaps use opacity. |
 | `GallerySlideshow` / `gallery` | A scrolling justified grid with a native dialog viewer. Left and Right wrap in the viewer. Swipe also steps. Escape or Close returns focus to the shown tile. Keep the parent's index in sync from `onselect`. | The viewer fades in and out instead of moving from and to the tile. |
 
+Grid and Moving Grid morph through a view transition. The container starts one for you. Standing alone, start it from `onselect`, with `tick` from `svelte` and `prefersReducedMotion` from `svelte/motion`:
+
+```ts
+function select(next: number) {
+	if (!document.startViewTransition || prefersReducedMotion.current) {
+		index = next;
+		return;
+	}
+	document.startViewTransition(async () => {
+		index = next;
+		await tick();
+	});
+}
+```
+
 Slivers adds these props. The other six use the base props only.
 
 | Prop | Type / default | Purpose |

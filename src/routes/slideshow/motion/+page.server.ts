@@ -1,3 +1,3 @@
 import { designSource } from '../examples.server';
 
-export const load = () => ({ source: designSource('motion') });
+export const load = () => ({ source: designSource('motion', '', true) });
