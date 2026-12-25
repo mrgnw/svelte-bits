@@ -158,4 +158,15 @@ describe('CoverflowSlideshow standing alone', () => {
 		await expect.poll(() => tiles().length).toBeGreaterThan(items.length);
 		await expectNoAxeViolations();
 	});
+	it('loads the two photos on each side of the main one before they are asked for', async () => {
+		const { rerender } = mount();
+		const eager = () =>
+			tiles()
+				.filter((tile) => tile.querySelector('img')!.loading === 'eager')
+				.map((tile) => Number(tile.dataset.slot));
+		await expect.poll(eager).toEqual([-2, -1, 0, 1, 2]);
+		await rerender({ index: 3 });
+		await expect.poll(eager).toEqual([-2, -1, 0, 1, 2, 3, 4, 5]);
+	});
+
 });
