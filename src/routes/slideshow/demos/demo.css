@@ -31,6 +31,7 @@
 
 .demo-stage {
 	position: relative;
+	isolation: isolate;
 	height: min(70svh, 36rem);
 	min-height: 20rem;
 	background: #0a0a0a;

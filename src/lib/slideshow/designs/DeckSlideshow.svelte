@@ -262,6 +262,7 @@
 	.stage {
 		position: absolute;
 		inset: 0;
+		isolation: isolate;
 	}
 
 	.card {

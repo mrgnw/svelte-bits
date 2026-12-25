@@ -194,6 +194,18 @@ describe('reduced motion', () => {
 	});
 });
 
+describe('stacking', () => {
+	it.each(['deck', 'voronoi'] as const)('%s keeps its z-order inside its own stage', async (design) => {
+		render(Stage, { design, items, index: 0, onselect: vi.fn() });
+		await settled(design);
+		const header = document.body.appendChild(document.createElement('div'));
+		header.style.cssText = 'position:fixed;inset:0;z-index:1';
+		const box = mains()[0].getBoundingClientRect();
+		expect(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)).toBe(header);
+		header.remove();
+	});
+});
+
 describe('Deck', () => {
 	let captured: { id: number; ms: number | undefined }[];
 	let cleared: unknown[];

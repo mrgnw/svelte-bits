@@ -270,6 +270,7 @@
 		--hover: 160ms ease;
 		position: absolute;
 		inset: 0;
+		isolation: isolate;
 	}
 
 	.strip {
