@@ -512,4 +512,72 @@ describe('Moving Grid', () => {
 		unmount();
 		expect(cleared).toContain(held[0]);
 	});
+
+	it('lets Tab reach every photo once and brings the focused tile into its lane', async () => {
+		render(Stage, { design: 'motion', items, index: portraitMain, onselect: vi.fn(), ...wide });
+		await settled('motion');
+		const reachable = [...document.querySelectorAll<HTMLElement>('.tile')].filter((tile) => tile.tabIndex >= 0);
+		expect(reachable.map((tile) => Number(tile.dataset.i)).sort()).toEqual([0, 2, 3, 4]);
+		mains()[0].focus();
+		for (let k = 0; k < reachable.length; k++) {
+			await userEvent.keyboard('{Tab}');
+			const tile = document.activeElement as HTMLElement;
+			expect(reachable).toContain(tile);
+			await frame();
+			const box = tile.getBoundingClientRect();
+			const lane = tile.closest('.lane')!.getBoundingClientRect();
+			expect(box.top).toBeGreaterThanOrEqual(lane.top - 1);
+			expect(box.bottom).toBeLessThanOrEqual(lane.bottom + 1);
+		}
+	});
+
+	it('moves focus to the main photo when the focused tile is promoted', async () => {
+		const onselect = vi.fn();
+		const { rerender } = render(Stage, { design: 'motion', items, index: portraitMain, onselect, ...wide });
+		await settled('motion');
+		mains()[0].focus();
+		await userEvent.keyboard('{Tab}{Enter}');
+		const picked = onselect.mock.calls[0][0];
+		await rerender({ index: picked });
+		await expect.poll(() => document.activeElement?.hasAttribute('data-main')).toBe(true);
+	});
+
+	it('holds its lanes while paused', async () => {
+		const { rerender } = render(Stage, { design: 'motion', items, index: portraitMain, onselect: vi.fn(), paused: true, ...wide });
+		await settled('motion');
+		const states = () => new Set([...document.querySelectorAll('.track')].map((track) => getComputedStyle(track).animationPlayState));
+		expect(states()).toEqual(new Set(['paused']));
+		await rerender({ paused: false });
+		await expect.poll(states).toEqual(new Set(['running']));
+	});
+
+	it('keeps the focused tile on screen when the page can scroll', async () => {
+		const filler = document.body.appendChild(document.createElement('div'));
+		filler.style.height = '4000px';
+		render(Stage, { design: 'motion', items, index: portraitMain, onselect: vi.fn(), ...wide });
+		await settled('motion');
+		mains()[0].focus();
+		for (const keys of ['{Tab}', '{Tab}', '{Tab}', '{Tab}', '{Shift>}{Tab}{/Shift}', '{Shift>}{Tab}{/Shift}']) {
+			await userEvent.keyboard(keys);
+			await frame();
+			const box = document.activeElement!.getBoundingClientRect();
+			expect(document.activeElement!.classList.contains('tile')).toBe(true);
+			expect(box.top).toBeGreaterThanOrEqual(-1);
+			expect(box.bottom).toBeLessThanOrEqual(innerHeight + 1);
+		}
+		filler.remove();
+	});
+
+	it('leaves focus alone when the viewer moved away before the photo changed', async () => {
+		const { rerender } = render(Stage, { design: 'motion', items, index: portraitMain, onselect: vi.fn(), ...wide });
+		await settled('motion');
+		const tile = document.querySelector<HTMLElement>('.tile[data-slideshow-photo]')!;
+		tile.focus();
+		tile.click();
+		tile.blur();
+		await frame();
+		await rerender({ index: Number(tile.dataset.i) });
+		await frame();
+		expect(document.activeElement).toBe(document.body);
+	});
 });

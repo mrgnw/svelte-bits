@@ -15,6 +15,7 @@
 		index,
 		onselect,
 		reducedMotion,
+		paused,
 	}: SlideshowDesignProps & { controller: DesignController<string>; fade: boolean } = $props()
 
 	let hooks = $derived(designHooks(controller))
@@ -69,7 +70,7 @@
 				in:fadeIn={{ duration, easing: quintOut }}
 				out:hold={{ delay: duration }}
 			>
-				<Active {items} {index} {onselect} {reducedMotion} />
+				<Active {items} {index} {onselect} {reducedMotion} {paused} />
 			</div>
 		{/key}
 	{/if}

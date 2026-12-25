@@ -26,4 +26,5 @@ export interface SlideshowDesignProps extends StageOptions {
 	items: readonly SlideshowItem[]
 	index: number
 	onselect: (index: number) => void
+	paused?: boolean
 }

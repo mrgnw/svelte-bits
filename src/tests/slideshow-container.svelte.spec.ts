@@ -115,6 +115,22 @@ describe('Slideshow container', () => {
 		}
 	});
 
+	it('holds Moving Grid lanes after Pause, and lets them drift before playback was ever used', async () => {
+		const { controller, designs } = controllers('motion');
+		mount({ controller, designs });
+		await ready('motion');
+		const held = () => [...document.querySelectorAll('.band')].every((band) => band.hasAttribute('data-still'));
+		await expect.poll(() => document.querySelectorAll('.band').length).toBeGreaterThan(0);
+		expect(held()).toBe(false);
+		controller.play();
+		await wait(50);
+		expect(held()).toBe(false);
+		controller.pause();
+		await expect.poll(held).toBe(true);
+		controller.play();
+		await expect.poll(held).toBe(false);
+	});
+
 	it('crossfades a design change with one active stage and an inert hidden outgoing layer', async () => {
 		const { controller, designs } = controllers('grid', { shuffle: true });
 		mount({ controller, designs, keys: 'stage' });

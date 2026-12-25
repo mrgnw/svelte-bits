@@ -153,12 +153,13 @@ All seven take the same base props. Put the component in a positioned parent wit
 | `index` | `number` | Selected index. Out-of-range values clamp for rendering without a write-back. |
 | `onselect` | `(index: number) => void` | Receives a valid zero-based index after a design interaction. |
 | `reducedMotion` | optional `boolean` | Override the system preference. |
+| `paused` | optional `boolean` | Hold continuous motion still: the Moving Grid lanes and the Slivers drift. The container sets it once playback has run and is then paused. |
 
 | Component / key | Layout and interaction | Reduced motion |
 |-|-|-|
 | `DeckSlideshow` / `deck` | A tilted print above a pile. Click another card or fling the selected card to advance. Focus follows the new main photo when it was on the old one, and the click that ends a fling is ignored. Tab order follows the order the cards were first dealt, not their stacking. | Cards lie flat and fling selection happens immediately. |
 | `VoronoiSlideshow` / `voronoi` | A rectangular main photo with polygon neighbours. Click inside a polygon to select it. | Cells fade in place instead of morphing. |
-| `MotionSlideshow` / `motion` | A main photo between bands of drifting tiles. Click a tile to promote it. Repeated lane tiles are hidden from assistive technology. | The lanes stay still. |
+| `MotionSlideshow` / `motion` | A main photo between bands of drifting tiles. Click a tile to promote it. Tab reaches each photo in the lanes once, up to 24 around the main one, and brings its tile into view. Repeated lane tiles are hidden from assistive technology. | The lanes stay still. |
 | `GridSlideshow` / `grid` | A main photo beside a tiled strip. Grid makes the document view-transition overlay pointer-transparent so clicks can reach the tiles during a transition. | Deck and Grid use the container's shared fade styling. Standalone stages without those keyframes swap immediately. |
 | `CoverflowSlideshow` / `coverflow` | A centred photo with peeking neighbours. Click, scroll or swipe to change the centre along the longer stage axis. On a tall stage inside a scrolling page, vertical scrolling stays with the page and a sideways swipe steps. The strip supplies its own size query container. | The strip jumps to the selection. |
 | `SliversSlideshow` / `slivers` | Edge strips expand as you hover or focus them. Pick a strip to promote it. | Drift and geometry motion stop. Swaps use opacity. |

@@ -18,6 +18,7 @@
 		width = 800,
 		height = 500,
 		reducedMotion,
+		paused,
 		drift,
 		seed,
 		transition,
@@ -32,6 +33,7 @@
 		width?: number;
 		height?: number;
 		reducedMotion?: boolean;
+		paused?: boolean;
 		drift?: Drift;
 		seed?: number | number[];
 		transition?: ShardTransition;
@@ -54,7 +56,7 @@
 		{:else if design === 'gallery'}
 			<GallerySlideshow {items} index={shown} onselect={pick} {reducedMotion} />
 		{:else}
-			<SliversSlideshow {items} index={shown} onselect={pick} {reducedMotion} {drift} seed={own} {transition} {shards} />
+			<SliversSlideshow {items} index={shown} onselect={pick} {reducedMotion} {paused} {drift} seed={own} {transition} {shards} />
 		{/if}
 	</div>
 {/each}
