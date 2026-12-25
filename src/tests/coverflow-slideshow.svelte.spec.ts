@@ -178,20 +178,16 @@ describe('CoverflowSlideshow standing alone', () => {
 			return () => filler.remove();
 		};
 
-		it('lets the page scroll and steps on a sideways swipe when the page has more to show', async () => {
+		it('runs the strip sideways when the page has more to show', async () => {
 			const removeFiller = addPageHeight();
 			const { onselect } = mount(tall);
-			await expect.poll(() => getComputedStyle(strip()).overflowY).toBe('hidden');
+			await expect.poll(() => getComputedStyle(strip()).flexDirection).toBe('row');
+			expect(getComputedStyle(strip()).overflowY).toBe('hidden');
 			expect(getComputedStyle(strip()).overscrollBehaviorY).toBe('auto');
-			const swipeTo = (type: string, clientX: number) =>
-				strip().dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, button: 0, clientX, clientY: 200 }));
-			vi.spyOn(strip(), 'setPointerCapture').mockImplementation(() => {});
-			swipeTo('pointerdown', 200);
-			swipeTo('pointermove', 150);
-			swipeTo('pointermove', 100);
-			swipeTo('pointerup', 100);
-			await expect.poll(() => mainPhoto()).toBe(2);
-			expect(onselect).toHaveBeenCalledExactlyOnceWith(1, 0);
+			await expect.poll(() => centeredOffset(strip(), mains()[0])).toBeLessThan(1);
+			const target = tiles().find((tile) => !tile.hasAttribute('data-main') && numberOf(tile) === 2)!;
+			strip().scrollTo({ left: target.offsetLeft + target.offsetWidth / 2 - strip().clientWidth / 2, behavior: 'instant' });
+			await expect.poll(() => onselect.mock.calls.map(([i]) => i), { timeout: 3000 }).toEqual([1]);
 			removeFiller();
 		});
 
@@ -231,6 +227,10 @@ describe('CoverflowSlideshow standing alone', () => {
 			expect(strip().classList.contains('gliding')).toBe(true);
 			await expect.poll(() => strip().classList.contains('gliding')).toBe(false);
 			expect(mainPhoto()).toBe(2);
+			await rerender({ index: 4 });
+			await expect.poll(() => strip().classList.contains('gliding'), { interval: 5 }).toBe(true);
+			strip().dispatchEvent(new WheelEvent('wheel', { deltaX: 40, bubbles: true }));
+			await expect.poll(() => strip().classList.contains('gliding'), { interval: 5 }).toBe(false);
 			removeFiller();
 		});
 
