@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import pkg from '../../package.json';
 import { release, releaseProblems } from '../../scripts/release.mjs';
 
 type Answers = Record<string, string | Error>;
 
 const name = '@mrgnw/svelte-bits';
-const version = '0.1.0';
+const version = pkg.version;
 
 const releasable: Answers = {
 	'git fetch origin main': '',
@@ -115,7 +116,7 @@ describe('release', () => {
 
 	it('does not publish when the typed version does not match', async () => {
 		const { run, calls } = stub();
-		await expect(release({ run, dryRun: false, ask: asks('0.2.0') })).rejects.toThrow('nothing was published');
+		await expect(release({ run, dryRun: false, ask: asks('not-the-version') })).rejects.toThrow('nothing was published');
 		expect(calls.some((call) => call.includes('publish'))).toBe(false);
 	});
 
