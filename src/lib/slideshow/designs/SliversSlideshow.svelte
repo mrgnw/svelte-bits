@@ -41,6 +41,7 @@
 		index: requestedIndex,
 		onselect,
 		reducedMotion: reducedMotionProp,
+		paused = false,
 		drift = 'off',
 		seed,
 		shards = false,
@@ -146,7 +147,7 @@
 				last = now
 				if (dirty) held = node.querySelector(HELD) !== null
 				dirty = false
-				if (held) return
+				if (held || paused) return
 				clock += dt
 				if (step(rot, mode, clock)) moved = { layout: target, angles: [...rot.angles] }
 			}

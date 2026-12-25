@@ -69,6 +69,13 @@
 	let designs = $derived(givenDesigns ?? (own ??= untrack(ownDesigns)))
 	let designModule = $derived(designHooks(designs))
 
+	let played = $state(false)
+	let paused = $derived(played && !controller.playing)
+
+	const notePlayback: Attachment = () => {
+		if (controller.playing) played = true
+	}
+
 	let stageWidth = $state(0)
 	let stageHeight = $state(0)
 
@@ -173,6 +180,7 @@
 	{@attach keepFocus}
 	{@attach syncProps}
 	{@attach syncDesign}
+	{@attach notePlayback}
 	{@attach galleryPlayback(controller, { resumeAfter })}
 	{@attach keys && galleryKeys(controller, { scope: keys, extraKeys: () => designModule.module?.keys })}
 >
@@ -183,6 +191,7 @@
 		{index}
 		onselect={controller.select}
 		reducedMotion={prefersReducedMotion.current}
+		{paused}
 	/>
 	{#if controls}
 		<GalleryControls {controller} labels={labels?.controls} label={(designPicker || label) && controlsLabel} />

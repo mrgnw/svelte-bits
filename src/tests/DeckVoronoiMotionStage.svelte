@@ -14,6 +14,7 @@
 		index,
 		onselect,
 		reducedMotion,
+		paused,
 		instances = 1,
 		width = 800,
 		height = 500,
@@ -23,6 +24,7 @@
 		index: number;
 		onselect: (index: number) => void;
 		reducedMotion?: boolean;
+		paused?: boolean;
 		instances?: number;
 		width?: number;
 		height?: number;
@@ -33,7 +35,7 @@
 
 {#each { length: instances }, n (n)}
 	<div class="stage" data-testid="stage-{n}" style:width="{width}px" style:height="{height}px">
-		<Design {items} {index} {onselect} {reducedMotion} />
+		<Design {items} {index} {onselect} {reducedMotion} {paused} />
 	</div>
 {/each}
 

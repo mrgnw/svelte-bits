@@ -5,7 +5,7 @@
 <script lang="ts">
 	import type { Attachment } from 'svelte/attachments'
 	import { coverSizes, mainSizes, warmPhoto } from '../internal/image.js'
-	import { motionLayout, type MotionLayout, type Tile } from './motion-layout.js'
+	import { motionLayout, type Axis, type MotionLayout, type Tile } from './motion-layout.js'
 	import { clampIndex, wrap } from '../internal/ring.js'
 	import { photoAttrs } from '../internal/photo.js'
 	import PhotoMorph from '../internal/PhotoMorph.svelte'
@@ -16,7 +16,7 @@
 
 	const PROMOTION_HOLD_MS = 1000
 
-	let { items, index: requestedIndex, onselect, reducedMotion: reducedMotionProp }: SlideshowDesignProps = $props()
+	let { items, index: requestedIndex, onselect, reducedMotion: reducedMotionProp, paused = false }: SlideshowDesignProps = $props()
 	let photos = $derived(photosOf(items))
 	let index = $derived(clampIndex(requestedIndex, items.length))
 	let reducedMotion = $derived(reducedMotionProp ?? prefersReducedMotion.current)
@@ -32,6 +32,7 @@
 	)
 
 	let lastMain = -1
+	let promotedFocus = false
 	let named: HTMLElement[] = []
 	let release: ReturnType<typeof setTimeout> | undefined
 
@@ -76,10 +77,39 @@
 	function promote(i: number, event: MouseEvent) {
 		clearNames()
 		nameElement(event.currentTarget as HTMLElement, i)
+		promotedFocus = document.activeElement === event.currentTarget
 		promoting = true
 		warmLayoutFor(i)
 		settleLater()
 		onselect(i)
+	}
+
+	function followFocus(stage: HTMLElement) {
+		const lost = promotedFocus && (!document.activeElement || document.activeElement === document.body)
+		promotedFocus = false
+		if (lost) stage.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true })
+	}
+
+	function forgetFocus(event: FocusEvent) {
+		const tile = event.currentTarget as HTMLElement
+		queueMicrotask(() => {
+			if (tile.isConnected) promotedFocus = false
+		})
+	}
+
+	function bringIntoLane(event: FocusEvent, axis: Axis, copies: number) {
+		const tile = event.currentTarget as HTMLElement
+		const track = tile.parentElement
+		const lane = track?.parentElement
+		const drift = track?.getAnimations()[0]
+		if (!track || !lane || !drift || !tile.matches(':focus-visible')) return
+		const [start, size] = axis === 'x' ? (['left', 'width'] as const) : (['top', 'height'] as const)
+		const [tileBox, trackBox, laneBox] = [tile, track, lane].map((el) => el.getBoundingClientRect())
+		const cycle = trackBox[size] / copies
+		const centred = tileBox[start] - trackBox[start] - (laneBox[size] - tileBox[size]) / 2
+		const shift = Math.min(Math.max(0, centred), cycle)
+		drift.currentTime = (Number(drift.effect?.getComputedTiming().duration) * shift) / cycle
+		tile.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
 	}
 
 	function nameBestCopy(stage: HTMLElement, i: number) {
@@ -101,6 +131,7 @@
 			if (current === null) return
 			const from = lastMain
 			lastMain = main
+			if (from !== main) followFocus(stage)
 			clearNames()
 			const count = photos.length
 			const tiles = new Set([from, wrap(main + 1, count), wrap(main - 1, count)])
@@ -145,7 +176,7 @@
 			<div
 				class="band"
 				data-axis={strip.axis}
-				data-still={reducedMotion || promoting || undefined}
+				data-still={reducedMotion || paused || promoting || undefined}
 				style:left="{strip.rect.x}px"
 				style:top="{strip.rect.y}px"
 				style:width="{strip.rect.width}px"
@@ -166,9 +197,11 @@
 										class="tile"
 										{...primary ? photoAttrs(tile.i, false) : { 'aria-hidden': 'true' as const }}
 										data-i={tile.i}
-										tabindex="-1"
+										tabindex={primary ? undefined : -1}
+										onfocus={primary ? (event) => bringIntoLane(event, strip.axis, lane.copies) : undefined}
 										style:width="{tile.width}px"
 										style:height="{tile.height}px"
+										onblur={forgetFocus}
 										onclick={(event) => promote(tile.i, event)}
 									>
 										<SlideshowImage item={items[tile.i]} sizes={tileSizes(tile)} priority="low" />

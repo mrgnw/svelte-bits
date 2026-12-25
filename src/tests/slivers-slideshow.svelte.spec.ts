@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { mount as mountComponent, unmount } from 'svelte';
+import { SliversSlideshow } from '#lib/slideshow/designs/index.js';
 import Stage from './CoverflowSliversGalleryStage.svelte';
 import { expectNoAxeViolations } from './axe';
 import { item, itemsOf, mains, nextFrames, numberOf, stageOf, tiles, wait } from './slideshow-fixtures';
@@ -265,6 +267,7 @@ describe('SliversSlideshow standing alone', () => {
 		await ready();
 		await expectNoAxeViolations();
 	});
+
 	it('keeps its z-order inside its own stage', async () => {
 		render(Stage, { design: 'slivers', items: itemsOf(8), index: 0, onselect: vi.fn() } as never);
 		await expect.poll(() => mains().length).toBe(1);
@@ -275,4 +278,36 @@ describe('SliversSlideshow standing alone', () => {
 		header.remove();
 	});
 
+	it('holds its drift mid-move while paused and picks it up again', async () => {
+		let paused = $state(false);
+		const host = document.body.appendChild(document.createElement('div'));
+		host.style.cssText = `position: relative; width: ${WIDTH}px; height: ${HEIGHT}px`;
+		const app = mountComponent(SliversSlideshow, {
+			target: host,
+			props: {
+				items,
+				index: 0,
+				onselect: () => {},
+				reducedMotion: false,
+				drift: 'sync',
+				seed: 7,
+				get paused() {
+					return paused;
+				}
+			}
+		});
+		await ready(host);
+		const rest = clips(host);
+		await expect.poll(() => clips(host), { timeout: 5000 }).not.toEqual(rest);
+		paused = true;
+		await nextFrames();
+		const held = clips(host);
+		await wait(300);
+		expect(clips(host)).toEqual(held);
+		expect(held).not.toEqual(rest);
+		paused = false;
+		await expect.poll(() => clips(host), { timeout: 1000 }).not.toEqual(held);
+		await unmount(app);
+		host.remove();
+	});
 });
