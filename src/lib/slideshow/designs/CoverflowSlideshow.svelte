@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte'
+	import { flushSync, tick, untrack } from 'svelte'
 	import type { Attachment } from 'svelte/attachments'
 	import type { Size } from '../internal/geometry.js'
 	import { fitMain } from '../internal/layout.js'
@@ -9,18 +9,15 @@
 	import { photoAttrs } from '../internal/photo.js'
 	import SlideshowImage from '../internal/SlideshowImage.svelte'
 	import { prefersReducedMotion } from 'svelte/motion'
-	import { swipe } from '../internal/swipe.js'
 	import { photosOf } from '../internal/items.js'
 	import type { SlideshowDesignProps } from '../types.js'
 
 	const REACH = 7
 	const LOADED_REACH = 2
-	const SWIPE_PX = 48
 	const NEIGHBOR_SCALE = 0.8
 	const SETTLE_MS = 150
 	const ASKED_LIMIT = 8
 	const SETTLE_EVENTS = ['scrollend', 'scrollsnapchange']
-	const INTERRUPTS = ['wheel', 'touchstart']
 	const OMEGA = 15
 	const MAX_STEP_S = 0.05
 	const LAND_PX = 0.5
@@ -38,12 +35,12 @@
 	let asked: number[] = []
 	let strip: HTMLElement | undefined
 	let gliding = $state(false)
-	let yields = $state(false)
+	let inPage = $state(false)
 	let glide: { slot: number; x: number; v: number; last: number; frame: number } | null = null
 
 	let count = $derived(photos.length)
 	let box: Size = $derived(
-		height > width
+		height > width && !inPage
 			? { width: Math.max(1, width), height: Math.max(1, height - 2 * peek(height)) }
 			: { width: Math.max(1, width - 2 * peek(width)), height: Math.max(1, height) },
 	)
@@ -54,7 +51,7 @@
 	}
 
 	function vertical(node: HTMLElement): boolean {
-		return node.clientHeight > node.clientWidth
+		return !inPage && node.clientHeight > node.clientWidth
 	}
 
 	function pageScrolls(node: HTMLElement): boolean {
@@ -232,7 +229,14 @@
 			scrollToSlot(main)
 		})
 		resize.observe(node)
-		const checkPage = () => (yields = vertical(node) && pageScrolls(node))
+		const checkPage = () => {
+			const next = pageScrolls(node)
+			if (next === inPage) return
+			stopGlide()
+			inPage = next
+			flushSync()
+			scrollToSlot(main)
+		}
 		const page = new ResizeObserver(checkPage)
 		page.observe(node)
 		page.observe(document.body)
@@ -248,10 +252,23 @@
 		const event = SETTLE_EVENTS.find((name) => `on${name}` in HTMLElement.prototype)
 		if (event) node.addEventListener(event, onsettle)
 		else node.addEventListener('scroll', onscroll, { passive: true })
-		const oninterrupt = () => {
-			if (!checkPage()) stopGlide()
+		let touched = { x: 0, y: 0 }
+		const onwheel = (event: WheelEvent) => {
+			checkPage()
+			if (!inPage || Math.abs(event.deltaX) > Math.abs(event.deltaY)) stopGlide()
 		}
-		for (const name of INTERRUPTS) node.addEventListener(name, oninterrupt, { passive: true })
+		const ontouchstart = (event: TouchEvent) => {
+			checkPage()
+			if (!inPage) return stopGlide()
+			touched = { x: event.touches[0].clientX, y: event.touches[0].clientY }
+		}
+		const ontouchmove = (event: TouchEvent) => {
+			const { clientX, clientY } = event.touches[0]
+			if (inPage && Math.abs(clientX - touched.x) > Math.abs(clientY - touched.y)) stopGlide()
+		}
+		node.addEventListener('wheel', onwheel, { passive: true })
+		node.addEventListener('touchstart', ontouchstart, { passive: true })
+		node.addEventListener('touchmove', ontouchmove, { passive: true })
 		return () => {
 			clearTimeout(timer)
 			stopGlide()
@@ -259,7 +276,9 @@
 			page.disconnect()
 			if (event) node.removeEventListener(event, onsettle)
 			node.removeEventListener('scroll', onscroll)
-			for (const name of INTERRUPTS) node.removeEventListener(name, oninterrupt)
+			node.removeEventListener('wheel', onwheel)
+			node.removeEventListener('touchstart', ontouchstart)
+			node.removeEventListener('touchmove', ontouchmove)
 			strip = undefined
 		}
 	}
@@ -267,12 +286,11 @@
 
 <div class="stage" bind:clientWidth={width} bind:clientHeight={height}>
 	<div
-		class={['strip', { still: reducedMotion, gliding, yields }]}
+		class={['strip', { still: reducedMotion, gliding, 'in-page': inPage }]}
 		role="group"
 		aria-label="Photo strip"
 		{@attach track}
 		{@attach followIndex}
-		{@attach yields && swipe({ onstep: (by) => show(main + by), distance: SWIPE_PX, slow: true })}
 	>
 		{#each slots as slot (slot)}
 			{@const i = wrap(slot, count)}
@@ -344,7 +362,7 @@
 	}
 
 	@container (orientation: portrait) {
-		.strip {
+		.strip:not(.in-page) {
 			--peek: clamp(24px, 5cqh, 72px);
 			flex-direction: column;
 			gap: clamp(4px, 0.8cqh, 12px);
@@ -357,12 +375,7 @@
 			touch-action: pan-y pinch-zoom;
 		}
 
-		.strip.yields {
-			overflow-y: hidden;
-			overscroll-behavior: auto;
-		}
-
-		.slide {
+		.strip:not(.in-page) .slide {
 			width: min(100cqw, (100cqh - 2 * var(--peek)) * var(--ar));
 		}
 	}
@@ -429,12 +442,12 @@
 		}
 
 		@container (orientation: portrait) {
-			.slide :global(img) {
+			.strip:not(.in-page) .slide :global(img) {
 				animation: recede-block linear both;
 				animation-timeline: view(block);
 			}
 
-			.still .slide :global(img) {
+			.strip.still:not(.in-page) .slide :global(img) {
 				animation: dim linear both;
 				animation-timeline: view(block);
 			}
