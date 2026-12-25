@@ -158,6 +158,7 @@ describe('CoverflowSlideshow standing alone', () => {
 		await expect.poll(() => tiles().length).toBeGreaterThan(items.length);
 		await expectNoAxeViolations();
 	});
+
 	it('loads the two photos on each side of the main one before they are asked for', async () => {
 		const { rerender } = mount();
 		const eager = () =>
@@ -169,4 +170,76 @@ describe('CoverflowSlideshow standing alone', () => {
 		await expect.poll(eager).toEqual([-2, -1, 0, 1, 2, 3, 4, 5]);
 	});
 
+	describe('on a tall stage', () => {
+		const tall = { width: 300, height: 500 };
+		const addPageHeight = () => {
+			const filler = document.body.appendChild(document.createElement('div'));
+			filler.style.height = '3000px';
+			return () => filler.remove();
+		};
+
+		it('lets the page scroll and steps on a sideways swipe when the page has more to show', async () => {
+			const removeFiller = addPageHeight();
+			const { onselect } = mount(tall);
+			await expect.poll(() => getComputedStyle(strip()).overflowY).toBe('hidden');
+			expect(getComputedStyle(strip()).overscrollBehaviorY).toBe('auto');
+			const swipeTo = (type: string, clientX: number) =>
+				strip().dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, button: 0, clientX, clientY: 200 }));
+			vi.spyOn(strip(), 'setPointerCapture').mockImplementation(() => {});
+			swipeTo('pointerdown', 200);
+			swipeTo('pointermove', 150);
+			swipeTo('pointermove', 100);
+			swipeTo('pointerup', 100);
+			await expect.poll(() => mainPhoto()).toBe(2);
+			expect(onselect).toHaveBeenCalledExactlyOnceWith(1, 0);
+			removeFiller();
+		});
+
+		it('notices at the next gesture that a scrolling container has grown', async () => {
+			mount(tall);
+			await expect.poll(() => tiles().length).toBeGreaterThan(items.length);
+			const panel = stageOf().parentElement!;
+			panel.style.cssText = 'height: 500px; overflow-y: auto';
+			await wait(100);
+			expect(getComputedStyle(strip()).overflowY).toBe('auto');
+			const filler = panel.appendChild(document.createElement('div'));
+			filler.style.height = '2000px';
+			await wait(100);
+			strip().dispatchEvent(new WheelEvent('wheel', { deltaY: 40, bubbles: true }));
+			await expect.poll(() => getComputedStyle(strip()).overflowY).toBe('hidden');
+		});
+
+		it('keeps its own scrolling over a page that is locked', async () => {
+			const removeFiller = addPageHeight();
+			document.body.style.overflow = 'hidden';
+			mount(tall);
+			await expect.poll(() => tiles().length).toBeGreaterThan(items.length);
+			await wait(100);
+			expect(getComputedStyle(strip()).overflowY).toBe('auto');
+			document.body.style.overflow = '';
+			removeFiller();
+		});
+
+		it('finishes its glide while the page scrolls under the pointer', async () => {
+			const removeFiller = addPageHeight();
+			const { rerender } = mount(tall);
+			await expect.poll(() => getComputedStyle(strip()).overflowY).toBe('hidden');
+			await rerender({ index: 1 });
+			await expect.poll(() => strip().classList.contains('gliding'), { interval: 5 }).toBe(true);
+			strip().dispatchEvent(new WheelEvent('wheel', { deltaY: 40, bubbles: true }));
+			await nextFrames();
+			expect(strip().classList.contains('gliding')).toBe(true);
+			await expect.poll(() => strip().classList.contains('gliding')).toBe(false);
+			expect(mainPhoto()).toBe(2);
+			removeFiller();
+		});
+
+		it('keeps its own scrolling when the page has nothing to scroll', async () => {
+			mount(tall);
+			await expect.poll(() => tiles().length).toBeGreaterThan(items.length);
+			await wait(100);
+			expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(document.documentElement.clientHeight);
+			expect(getComputedStyle(strip()).overflowY).toBe('auto');
+		});
+	});
 });

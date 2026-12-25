@@ -9,11 +9,13 @@
 	import { photoAttrs } from '../internal/photo.js'
 	import SlideshowImage from '../internal/SlideshowImage.svelte'
 	import { prefersReducedMotion } from 'svelte/motion'
+	import { swipe } from '../internal/swipe.js'
 	import { photosOf } from '../internal/items.js'
 	import type { SlideshowDesignProps } from '../types.js'
 
 	const REACH = 7
 	const LOADED_REACH = 2
+	const SWIPE_PX = 48
 	const NEIGHBOR_SCALE = 0.8
 	const SETTLE_MS = 150
 	const ASKED_LIMIT = 8
@@ -36,6 +38,7 @@
 	let asked: number[] = []
 	let strip: HTMLElement | undefined
 	let gliding = $state(false)
+	let yields = $state(false)
 	let glide: { slot: number; x: number; v: number; last: number; frame: number } | null = null
 
 	let count = $derived(photos.length)
@@ -52,6 +55,20 @@
 
 	function vertical(node: HTMLElement): boolean {
 		return node.clientHeight > node.clientWidth
+	}
+
+	function pageScrolls(node: HTMLElement): boolean {
+		for (let el = node.parentElement; el; el = el.parentElement) {
+			const { overflowY, position } = getComputedStyle(el)
+			const taller = el.scrollHeight > el.clientHeight
+			if (el === document.scrollingElement) {
+				const page = overflowY === 'visible' ? getComputedStyle(document.body).overflowY : overflowY
+				return taller && page !== 'hidden' && page !== 'clip'
+			}
+			if (taller && (overflowY === 'auto' || overflowY === 'scroll')) return true
+			if (position === 'fixed') return false
+		}
+		return false
 	}
 
 	function start(node: HTMLElement, slide: HTMLElement): number {
@@ -215,6 +232,10 @@
 			scrollToSlot(main)
 		})
 		resize.observe(node)
+		const checkPage = () => (yields = vertical(node) && pageScrolls(node))
+		const page = new ResizeObserver(checkPage)
+		page.observe(node)
+		page.observe(document.body)
 		let timer: ReturnType<typeof setTimeout> | undefined
 		const onsettle = () => {
 			const slot = glide ? null : centeredSlot(node)
@@ -227,14 +248,18 @@
 		const event = SETTLE_EVENTS.find((name) => `on${name}` in HTMLElement.prototype)
 		if (event) node.addEventListener(event, onsettle)
 		else node.addEventListener('scroll', onscroll, { passive: true })
-		for (const name of INTERRUPTS) node.addEventListener(name, stopGlide, { passive: true })
+		const oninterrupt = () => {
+			if (!checkPage()) stopGlide()
+		}
+		for (const name of INTERRUPTS) node.addEventListener(name, oninterrupt, { passive: true })
 		return () => {
 			clearTimeout(timer)
 			stopGlide()
 			resize.disconnect()
+			page.disconnect()
 			if (event) node.removeEventListener(event, onsettle)
 			node.removeEventListener('scroll', onscroll)
-			for (const name of INTERRUPTS) node.removeEventListener(name, stopGlide)
+			for (const name of INTERRUPTS) node.removeEventListener(name, oninterrupt)
 			strip = undefined
 		}
 	}
@@ -242,11 +267,12 @@
 
 <div class="stage" bind:clientWidth={width} bind:clientHeight={height}>
 	<div
-		class={['strip', { still: reducedMotion, gliding }]}
+		class={['strip', { still: reducedMotion, gliding, yields }]}
 		role="group"
 		aria-label="Photo strip"
 		{@attach track}
 		{@attach followIndex}
+		{@attach yields && swipe({ onstep: (by) => show(main + by), distance: SWIPE_PX, slow: true })}
 	>
 		{#each slots as slot (slot)}
 			{@const i = wrap(slot, count)}
@@ -291,10 +317,10 @@
 		padding-inline: 50cqw;
 		overflow-x: auto;
 		overflow-y: hidden;
-		overscroll-behavior: contain;
+		overscroll-behavior: contain auto;
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
-		touch-action: pan-x pinch-zoom;
+		touch-action: pan-x pan-y pinch-zoom;
 	}
 
 	.strip::-webkit-scrollbar {
@@ -326,8 +352,14 @@
 			padding-block: 50cqh;
 			overflow-x: hidden;
 			overflow-y: auto;
+			overscroll-behavior: auto contain;
 			scroll-snap-type: y mandatory;
 			touch-action: pan-y pinch-zoom;
+		}
+
+		.strip.yields {
+			overflow-y: hidden;
+			overscroll-behavior: auto;
 		}
 
 		.slide {
