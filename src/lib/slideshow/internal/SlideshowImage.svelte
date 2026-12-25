@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte'
 	import type { SlideshowItem } from '../types.js'
 	import { focusOf } from './geometry.js'
 
@@ -21,7 +20,8 @@
 		fallbackAlt?: string
 	} = $props()
 
-	const loading = untrack(() => (eager ? 'eager' : 'lazy'))
+	let wasEager = false
+	let loading: 'eager' | 'lazy' = $derived((wasEager ||= eager) ? 'eager' : 'lazy')
 	let loaded = $state(false)
 	let position = $derived(focusOf(item).map((percent) => `${percent}%`).join(' '))
 </script>

@@ -13,6 +13,7 @@
 	import type { SlideshowDesignProps } from '../types.js'
 
 	const REACH = 7
+	const LOADED_REACH = 2
 	const NEIGHBOR_SCALE = 0.8
 	const SETTLE_MS = 150
 	const ASKED_LIMIT = 8
@@ -264,7 +265,7 @@
 					sizes={isMain
 						? mainSizes(photo, box)
 						: `${Math.ceil(fitMain(box, photo.w, photo.h).width * NEIGHBOR_SCALE)}px`}
-					eager={isMain}
+					eager={Math.abs(slot - main) <= LOADED_REACH}
 					priority={isMain ? 'high' : 'low'}
 					fit="contain"
 				/>
