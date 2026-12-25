@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Index from '../routes/slideshow/+page.svelte';
@@ -83,6 +83,21 @@ describe('design pages', () => {
 			expect(document.querySelector('.demo-props')?.textContent).toContain('onselect');
 		});
 	}
+
+	it.each([
+		['grid', GridDemo],
+		['motion', MotionDemo]
+	] as [string, Demo][])('morphs the photos when a %s tile is clicked', async (_design, Demo) => {
+		await page.viewport(1280, 800);
+		render(Demo, { source });
+		await expect.poll(mains).toBe(1);
+		const start = vi.spyOn(document, 'startViewTransition');
+		document.querySelector<HTMLButtonElement>('[data-design-stage] [data-slideshow-photo]:not([data-main])')!.click();
+		expect(start).toHaveBeenCalledOnce();
+		await start.mock.results[0].value.finished;
+		expect(mains()).toBe(1);
+		start.mockRestore();
+	});
 
 	it('switches Slivers drift, transition and seed', async () => {
 		await page.viewport(1280, 800);

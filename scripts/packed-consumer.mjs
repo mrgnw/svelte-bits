@@ -31,9 +31,9 @@ const toolchains = {
 
 const STAGE = `<div style="position: relative; height: 400px">`;
 
-const designModules = (files, internals = []) =>
+const designModules = (files, internals = [], components = ['SlideshowImage']) =>
 	new RegExp(
-		`^slideshow/(types\\.js|designs/(index\\.js|${files.join('|')})|internal/(SlideshowImage\\.svelte|(geometry|image|items|layout|photo|ring${internals.map((name) => `|${name}`).join('')})\\.js))$`
+		`^slideshow/(types\\.js|designs/(index\\.js|${files.join('|')})|internal/((${components.join('|')})\\.svelte|(geometry|image|items|layout|photo|ring${internals.map((name) => `|${name}`).join('')})\\.js))$`
 	);
 
 const appFor = (component) => `<script lang="ts">
@@ -91,7 +91,7 @@ ${STAGE}
 	<GridSlideshow {items} {index} onselect={(i) => (index = i)} {...stage} />
 </div>
 `,
-		allowed: designModules(['GridSlideshow\\.svelte', 'grid-layout\\.js']),
+		allowed: designModules(['GridSlideshow\\.svelte', 'grid-layout\\.js'], [], ['SlideshowImage', 'PhotoMorph']),
 		required: ['slideshow/designs/GridSlideshow.svelte', 'slideshow/designs/grid-layout.js']
 	},
 	{
@@ -109,7 +109,7 @@ ${STAGE}
 	{
 		name: 'motion',
 		app: appFor('MotionSlideshow'),
-		allowed: designModules(['MotionSlideshow\\.svelte', 'motion-layout\\.js']),
+		allowed: designModules(['MotionSlideshow\\.svelte', 'motion-layout\\.js'], [], ['SlideshowImage', 'PhotoMorph']),
 		required: ['slideshow/designs/MotionSlideshow.svelte', 'slideshow/designs/motion-layout.js']
 	},
 	{
@@ -194,7 +194,7 @@ ${STAGE}
 	</div>
 {/each}
 `,
-		allowed: /^slideshow\/(types\.js|designs\/.*|internal\/(SlideshowImage\.svelte|(geometry|image|items|layout|photo|ring|fade|swipe)\.js))$/,
+		allowed: /^slideshow\/(types\.js|designs\/.*|internal\/((SlideshowImage|PhotoMorph)\.svelte|(geometry|image|items|layout|photo|ring|fade|swipe)\.js))$/,
 		required: DESIGN_FILES
 	},
 	{

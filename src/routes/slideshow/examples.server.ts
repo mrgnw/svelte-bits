@@ -29,18 +29,33 @@ export function docExamples() {
 	return { plain: snippet(plain), external: snippet(external) };
 }
 
-export function designSource(key: SlideshowDesign, attributes = '') {
+const MORPH = `
+	function select(next: number) {
+		if (!document.startViewTransition || prefersReducedMotion.current) {
+			index = next;
+			return;
+		}
+		document.startViewTransition(async () => {
+			index = next;
+			await tick();
+		});
+	}
+`;
+
+export function designSource(key: SlideshowDesign, attributes = '', morphs = false) {
 	const { component } = designPage(key);
+	const imports = morphs ? `	import { tick } from 'svelte';\n	import { prefersReducedMotion } from 'svelte/motion';\n` : '';
+	const onselect = morphs ? 'select' : '(next) => (index = next)';
 	return snippet(`<script lang="ts">
-	import { ${component} } from '@mrgnw/svelte-bits/slideshow/designs';
+${imports}	import { ${component} } from '@mrgnw/svelte-bits/slideshow/designs';
 	import type { SlideshowItem } from '@mrgnw/svelte-bits/slideshow';
 
 ${ITEMS}
 	let index = $state(0);
-</script>
+${morphs ? MORPH : ''}</script>
 
 <div class="stage">
-	<${component} {items} {index} onselect={(next) => (index = next)}${attributes} />
+	<${component} {items} {index} onselect={${onselect}}${attributes} />
 </div>
 
 ${STAGE_STYLE}

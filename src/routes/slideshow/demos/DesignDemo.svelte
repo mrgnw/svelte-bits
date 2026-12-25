@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import type { DesignLoader, SlideshowDesign } from '#lib/slideshow/index.js';
 	import Source from '../../Source.svelte';
 	import type { Highlighted } from '../../snippet';
@@ -27,6 +28,17 @@
 	const page = $derived(designPage(design));
 	const view = untrack(() => load());
 	let index = $state(0);
+
+	function morphTo(next: number) {
+		if (!document.startViewTransition || prefersReducedMotion.current) {
+			index = next;
+			return;
+		}
+		document.startViewTransition(async () => {
+			index = next;
+			await tick();
+		});
+	}
 </script>
 
 <svelte:head>
@@ -49,7 +61,7 @@
 			{#await view}
 				<p class="demo-status">Loading {page.name}…</p>
 			{:then module}
-				<module.default {items} {index} onselect={(next: number) => (index = next)} {...options} />
+				<module.default {items} {index} onselect={module.viewTransitions ? morphTo : (next: number) => (index = next)} {...options} />
 			{:catch}
 				<p class="demo-status">{page.name} failed to load.</p>
 			{/await}
