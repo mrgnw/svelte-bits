@@ -195,6 +195,28 @@ describe('TierBar', () => {
 			await expect.element(trigger()).toBeVisible();
 		});
 
+		it('marks the menu button current when its menu holds the current item', async () => {
+			const groups = [
+				{
+					id: 'more',
+					label: 'More sections',
+					items: [
+						{ id: 'settings', label: 'Settings', current: true, at: ['inline', 'menu'] as const },
+						{ id: 'help', label: 'Help', at: ['inline', 'menu'] as const },
+					],
+				},
+			];
+			render(Fixture, { width: 300, groups });
+			await expect.element(trigger()).toBeVisible();
+			await expect.element(trigger()).toHaveAttribute('aria-current', 'true');
+		});
+
+		it('leaves the menu button unmarked when its menu does not hold the current item', async () => {
+			render(Fixture, { width: 300 });
+			await expect.element(trigger()).toBeVisible();
+			await expect.element(trigger()).not.toHaveAttribute('aria-current');
+		});
+
 		it('names icon-mode toolbar buttons and keeps their pressed state', async () => {
 			render(ToolbarFixture, { width: 800 });
 			const button = (name: string) => page.getByRole('button', { name, exact: true });

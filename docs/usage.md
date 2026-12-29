@@ -20,7 +20,7 @@ Invalid props throw: unsorted or non-numeric breakpoints, duplicate group or ite
 An item is `{ id, current?, at? }` plus any fields your snippet needs.
 
 - `id` is unique within the bar.
-- `current` marks the active item. Its wrapper gets `data-current`, and a menu that holds it marks its button with `data-current`. Set `aria-current` or `aria-pressed` yourself in the snippet.
+- `current` marks the active item. Its wrapper gets `data-current`, and a menu that holds it marks its button with `data-current` and `aria-current="true"`. Set `aria-current` or `aria-pressed` yourself in the snippet.
 - `at` is the item's mode per tier.
 
 ```ts
@@ -90,7 +90,7 @@ const insertGroup: TierGroup<Tool> = {
 
 `item(item, mode, variant)` runs once per rendering. Render a link or a button. Give it an accessible name in `icon` mode.
 
-`trigger(group, current)` fills the menu button. The button already has `aria-label={group.label}`, so keep the visible text consistent with that name.
+`trigger(group, current)` fills the menu button. The button already has `aria-label={group.label}` and `aria-current="true"` when the menu holds the current item, so keep the visible text consistent with that name.
 
 ```svelte
 <script lang="ts">
