@@ -55,7 +55,7 @@ On a tier change, the bar's own open menus close. Menus of a nested TierBar are 
 
 ## Menus
 
-Each menu is a `popover="auto"` element right after its button in the DOM, so Tab goes from the button into the open menu. The button has `popovertarget`, `aria-label={group.label}`, and `data-current` when the menu holds the current item.
+Each menu is a `popover="auto"` element right after its button in the DOM, so Tab goes from the button into the open menu. The button has `popovertarget`, `aria-label={group.label}`, and `data-current` and `aria-current="true"` when the menu holds the current item.
 
 - Opening and closing by click, Enter and Space come from `popovertarget`.
 - Escape and an outside click close the menu through native light dismiss, and Escape returns focus to the button.

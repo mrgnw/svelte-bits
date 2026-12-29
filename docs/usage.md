@@ -90,7 +90,7 @@ const insertGroup: TierGroup<Tool> = {
 
 `item(item, mode, variant)` runs once per rendering. Render a link or a button. Give it an accessible name in `icon` mode.
 
-`trigger(group, current)` fills the menu button. The button already has `aria-label={group.label}` and `aria-current="true"` when the menu holds the current item, so keep the visible text consistent with that name.
+`trigger(group, current)` fills the menu button. The button already has `aria-label={group.label}`, so keep the visible text consistent with that name. It also gets `aria-current="true"` when the menu holds the current item.
 
 ```svelte
 <script lang="ts">
