@@ -94,6 +94,14 @@ describe('TierBar', () => {
 		await expect.poll(() => document.activeElement).toBe(trigger().element());
 	});
 
+	it('moves focus to the first item the menu held when its button is hidden', async () => {
+		render(Fixture, { width: 300 });
+		await expect.element(trigger()).toBeVisible();
+		trigger().element().focus();
+		resize(700);
+		await expect.poll(() => document.activeElement).toBe(link('Settings').element());
+	});
+
 	it('keeps focus when the menu it was in closes on a tier change', async () => {
 		render(Fixture, { width: 400, breakpoints: [500, 300] });
 		await trigger().click();
