@@ -55,6 +55,7 @@
 							class="tierbar-trigger"
 							popovertarget={menuId}
 							aria-label={group.label}
+							aria-current={menu.current ? 'true' : undefined}
 							data-current={menu.current || undefined}
 							style:anchor-name="--{menuId}"
 							onclick={(e) => toggleMenu(e.currentTarget)}
