@@ -86,7 +86,7 @@ At 480px and wider, Docs shows its label. Between 320px and 480px it shows its i
 | Group `label` | Required `string` | Accessible name of its menu button. |
 | Group `items` | Required `readonly T[]` | Items extending `TierItem`; add fields used by your snippet. |
 | Item `id` | Required `string` | Unique item id across the bar. Group and item ids must match `/^[A-Za-z][\w-]*$/`. |
-| Item `current` | Optional `boolean` | Adds `data-current` to the wrapper and any menu button holding the item. Your snippet sets `aria-current` or `aria-pressed`. |
+| Item `current` | Optional `boolean` | Adds `data-current` to the wrapper and any menu button holding the item, and `aria-current="true"` to that button. Your snippet sets `aria-current` or `aria-pressed` on the item. |
 | Item `at` | `Mode` or `readonly Mode[]`; default `'inline'` | One mode for all tiers, or widest to narrowest. Last entry repeats. Arrays must be nonempty and no longer than the tier count. |
 
 [Try TierBar](https://svelte-bits.xces.workers.dev/tier-bar) · [Full usage and styling hooks](docs/usage.md) · [How TierBar works](docs/how-it-works.md)
