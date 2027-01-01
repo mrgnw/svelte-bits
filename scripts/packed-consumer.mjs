@@ -62,6 +62,9 @@ const ITEMS = `const items: readonly SlideshowItem[] = [
 		{ id: 'b', src: '/b.jpg', width: 200, height: 300 }
 	];`;
 
+const TIER_BAR_CSS = /\.tierbar-root(?![\w-])[^{}]*\{[^{}]*\bcontainer-type\s*:\s*inline-size\b/;
+const SPATIAL_IMAGE_CSS = /\.spatial-image(?![\w-])[^{}]*\{/;
+
 const docs = readFileSync(join(repo, 'docs', 'slideshow.md'), 'utf8');
 const examples = [...docs.matchAll(/^```svelte\r?\n([\s\S]*?)^```$/gm)].map((match) => match[1]);
 assert.equal(examples.length, 2, 'expected the plain and shared-controller examples in docs/slideshow.md');
@@ -240,6 +243,26 @@ ${STAGE}
 		required: ['column-flow/ColumnFlow.svelte', 'column-flow/flow.js', 'column-flow/echoes.js']
 	},
 	{
+		name: 'tier-bar-only',
+		app: `<script lang="ts">
+	import { TierBar, type TierGroup, type TierItem } from '@mrgnw/svelte-bits';
+
+	const groups: TierGroup<TierItem & { label: string }>[] = [{
+		id: 'tools',
+		label: 'Tools',
+		items: [{ id: 'save', label: 'Save', at: ['inline', 'menu'] }]
+	}];
+</script>
+
+<TierBar breakpoints={[640]} {groups}>
+	{#snippet item(tool)}<button type="button">{tool.label}</button>{/snippet}
+</TierBar>
+`,
+		allowed: /^(index\.js|TierBar\.svelte|menus\.js|tiers\.js)$/,
+		required: ['TierBar.svelte', 'tiers.js'],
+		css: { required: [TIER_BAR_CSS], forbidden: [SPATIAL_IMAGE_CSS] }
+	},
+	{
 		name: 'legacy-entries',
 		app: `<script lang="ts">
 	import { SpatialImage, TierBar, type TierGroup } from '@mrgnw/svelte-bits';
@@ -254,10 +277,11 @@ ${STAGE}
 	{#snippet trigger()}{/snippet}
 </TierBar>
 <SectionNav {sections}><p>Section contents</p></SectionNav>
-<button onclick={() => console.log(SpatialImage)}>SpatialImage export</button>
+<SpatialImage src="/photo.jpg" depth="/depth.jpg" alt="Example" />
 `,
 		allowed: /^(?!(slideshow|column-flow)\/)/,
-		required: ['TierBar.svelte', 'SpatialImage.svelte', 'section-nav/SectionNav.svelte']
+		required: ['TierBar.svelte', 'SpatialImage.svelte', 'spatial-renderer.js', 'section-nav/SectionNav.svelte'],
+		css: { required: [TIER_BAR_CSS, SPATIAL_IMAGE_CSS] }
 	},
 	{
 		name: 'controls',
@@ -474,6 +498,22 @@ function bundleText(dir) {
 	return readdirSync(assets).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(assets, file), 'utf8')).join('\n');
 }
 
+function checkStyles(dir, scenario, chunks) {
+	const dist = join(dir, 'dist');
+	const eagerAssets = new Set(chunks.filter((chunk) => chunk.eager).flatMap((chunk) => chunk.css ?? []));
+	const eagerCss = [...eagerAssets].map((file) => readFileSync(join(dist, file), 'utf8')).join('\n');
+	for (const rule of scenario.css.required) {
+		assert.ok(rule.test(eagerCss), `${scenario.name}: initial CSS lacks ${rule}`);
+	}
+	if (!scenario.css.forbidden) return;
+	const emittedCss = readdirSync(dist, { recursive: true })
+		.filter((file) => file.endsWith('.css'))
+		.map((file) => readFileSync(join(dist, file), 'utf8')).join('\n');
+	for (const rule of scenario.css.forbidden) {
+		assert.ok(!rule.test(emittedCss), `${scenario.name}: emitted CSS includes ${rule}`);
+	}
+}
+
 function checkScenario(dir, scenario) {
 	writeFileSync(join(dir, 'src', 'main.ts'), `import { mount } from 'svelte';\nimport App from './${scenario.name}.svelte';\nmount(App, { target: document.getElementById('app')! });\n`);
 	run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'warn'], dir);
@@ -490,6 +530,7 @@ function checkScenario(dir, scenario) {
 	for (const required of scenario.required) assert.ok(modules.includes(required), `${scenario.name}: bundle lacks ${required}`);
 	const extra = modules.filter((module) => !scenario.allowed.test(module));
 	assert.deepEqual(extra, [], `${scenario.name}: bundle includes modules outside its entry`);
+	if (scenario.css) checkStyles(dir, scenario, chunks);
 	const entry = chunks.find((chunk) => chunk.entry);
 	assert.ok(entry, `${scenario.name}: entry chunk has no source map`);
 	return { entry, modules: modules.length, lazy: chunks.filter((chunk) => !chunk.eager) };
